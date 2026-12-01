@@ -498,10 +498,10 @@ def main():
             native_calendar.check(base, passwords, Client, app, run, old_appointment)
             if os.environ.get('WM_TEST_DELIVERY') != '1':
                 import driver_workflow
-                driver_workflow.check(base, passwords, Client)
+                driver_workflow.check(base, passwords, Client, version)
             if os.environ.get('WM_TEST_DELIVERY')=='1':
                 import planning_delivery
-                planning_delivery.check(base,passwords,app,occ,run,Client)
+                planning_delivery.check(base,passwords,app,occ,run,Client,version)
                 occ('config:system:delete','overwrite.cli.url');occ('config:system:delete','overwritehost');occ('config:system:delete','overwriteprotocol')
             import intake_access
             extra_orders = intake_access.check(base, passwords, Client, occ)

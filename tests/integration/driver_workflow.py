@@ -11,7 +11,7 @@ import uuid
 import zlib
 
 
-def check(base, passwords, Client, cafile=None):
+def check(base, passwords, Client, version, cafile=None):
     class Public(Client):
         def __init__(self):
             self.base = base
@@ -52,7 +52,7 @@ def check(base, passwords, Client, cafile=None):
     t = Client(base, 'ci-tablet', passwords['tablet'], cafile=cafile)
     prefix = 'TLS' if cafile else 'HTTP'
     notice = m.call('/api/v1/update-notice')
-    assert notice == {'version': '0.6.6', 'pending': True}
+    assert notice == {'version': version, 'pending': True}
     t.call('/api/v1/update-notice', {'version': '0.6.1'}, expected=409)
     assert m.call('/api/v1/update-notice', {'version': notice['version']}) == {
         'version': notice['version'], 'pending': False}

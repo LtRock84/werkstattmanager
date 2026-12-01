@@ -21,7 +21,7 @@ import email
 from email import policy
 
 
-def check(base, passwords, app, occ, run, Client):
+def check(base, passwords, app, occ, run, Client, version):
     address=base.removeprefix('http://')
     network=json.loads(run('docker','inspect',app))[0]['NetworkSettings']['Networks']
     gateway=next(iter(network.values()))['Gateway']
@@ -93,7 +93,7 @@ def check(base, passwords, app, occ, run, Client):
             dav('MKCALENDAR',calendar_path,b'<?xml version="1.0"?><c:mkcalendar xmlns:c="urn:ietf:params:xml:ns:caldav"/>')
             master=Client(public,'ci-master',passwords['master'],cafile=cert)
             import driver_workflow
-            driver_workflow.check(public, passwords, Client, cafile=cert)
+            driver_workflow.check(public, passwords, Client, version, cafile=cert)
             master.call('/api/v1/calendar-settings',{'data':{'calendar_url':public+calendar_path,'calendar_user':'ci-calendar','password':calendar_pass}},method='PUT')
             settings=master.call('/api/v1/calendar-settings');assert settings['has_password'] and 'password' not in settings
             vehicle=master.call('/api/v1/records/vehicles')['items'][0]
