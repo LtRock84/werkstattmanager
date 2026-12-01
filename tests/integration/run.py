@@ -425,6 +425,9 @@ def main():
                 upgraded_customer=current.call('/api/v1/records/customers?id='+old_customer['id'])['items'][0]
                 if 'deadline_emails' not in old_customer:
                     assert upgraded_customer.pop('deadline_emails') is False
+                for field in ('address', 'stakis_customer_number'):
+                    if field not in old_customer:
+                        assert upgraded_customer.pop(field) is None
                 assert upgraded_customer==old_customer
                 if preserved_pickup is not None:
                     assert current.call('/api/v1/orders/'+preserved_order['id']+'/pickup')['url']==preserved_pickup
