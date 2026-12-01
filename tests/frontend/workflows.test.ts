@@ -12,6 +12,7 @@ vi.mock('@nextcloud/vue/components/NcButton', () => ({
 vi.mock('../../src/components/Modal.vue', () => ({
   default: { template: '<section><slot /></section>' },
 }))
+import DeadlineBadge from '../../src/components/DeadlineBadge.vue'
 import OrderDetail from '../../src/components/OrderDetail.vue'
 import OrderComposer from '../../src/components/OrderComposer.vue'
 import { deadlineState, total, localInput } from '../../src/format'
@@ -151,6 +152,16 @@ describe('time and deadline display', () => {
         '2026-10-01',
       ),
     ).toBe('due')
+  })
+  it('labels a due deadline in words and preserves a completed deadline status', async () => {
+    const deadline = { status: 'open', due_date: null, due_km: 100, warning_days: [7] } as Deadline
+    const w = mount(DeadlineBadge, { props: { deadline, vehicle: { ...vehicle, mileage: 100 } } })
+    expect(w.text()).toBe('Fällig')
+    expect(w.attributes('data-status')).toBe('due')
+    await w.setProps({ deadline: { ...deadline, status: 'completed' } })
+    expect(w.text()).toBe('Abgeschlossen')
+    expect(w.attributes('data-status')).toBe('completed')
+    w.unmount()
   })
   it('warns within configured advance days', () => {
     expect(

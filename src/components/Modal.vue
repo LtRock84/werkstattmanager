@@ -4,8 +4,8 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import { t } from '../format'
 import { confirmDiscard } from '../dirty'
 const props = withDefaults(
-  defineProps<{ title: string; dirty?: boolean; locked?: boolean; active?: boolean; closeLabel?: string }>(),
-  { active: true, closeLabel: undefined },
+  defineProps<{ title: string; dirty?: boolean; locked?: boolean; active?: boolean; closeLabel?: string; sectionKey?: string }>(),
+  { active: true, closeLabel: undefined, sectionKey: undefined },
 )
 function requestClose() {
   if (!props.locked && confirmDiscard(!!props.dirty))
@@ -13,6 +13,10 @@ function requestClose() {
 }
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
+const content = ref<HTMLElement>()
+watch(() => props.sectionKey, () => {
+  if (content.value) content.value.scrollTop = 0
+}, { flush: 'post' })
 const titleId = `wm-dialog-${useId()}`
 let previous: HTMLElement | null = null
 let sectionFocus: HTMLElement | null = null
@@ -60,7 +64,7 @@ onBeforeUnmount(() => {
     </header>
     <template v-if="$slots.navigation">
       <div class="wm-dialog-navigation"><slot name="navigation" /></div>
-      <div class="wm-dialog-content"><slot /></div>
+      <div ref="content" class="wm-dialog-content"><slot /></div>
     </template>
     <slot v-else />
   </dialog>

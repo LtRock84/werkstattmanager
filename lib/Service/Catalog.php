@@ -222,6 +222,8 @@ final class Catalog {
 			);
 		}
 		if ($kind === 'customers') {
+			$type = $input['contact_type'] ?? $old['contact_type'] ?? null;
+			$v['contact_type'] = $type === null || $type === '' ? null : Rules::choice($type, ['private', 'company', 'own_company']);
 			$v['address'] = array_key_exists('address', $input)
 				? Rules::text($input['address'] ?? '', 1000)
 				: ($old['address'] ?? null);
@@ -243,12 +245,20 @@ final class Catalog {
 			$v['archived'] = ($input['archived'] ?? false) === true;
 		}
 		if ($kind === 'vehicles') {
-			$v['kind'] = Rules::choice($input['kind'] ?? 'fleet', ['fleet', 'customer']);
+			$v['kind'] = $old['kind'] ?? Rules::choice($input['kind'] ?? 'customer', ['fleet', 'customer']);
 			$v['vehicle_class'] = Rules::choice(
 				$input['vehicle_class'] ?? ($old['vehicle_class'] ?? 'car'),
 				['car', 'van'],
 			);
-			$v['customer_id'] = $this->reference($input['customer_id'] ?? null, 'customers');
+			$v['customer_id'] = $this->reference($input['customer_id'] ?? $old['customer_id'] ?? null, 'customers');
+			$ownerChanged = $old && ($old['customer_id'] ?? null) !== $v['customer_id'];
+			$v['driver_opt_in'] = $ownerChanged ? false : ($old['driver_opt_in'] ?? null);
+			if (array_key_exists('driver_opt_in', $input) && $input['driver_opt_in'] !== null) {
+				if (!is_bool($input['driver_opt_in'])) {
+					throw new Problem('validation', 'Ungültige Fahrerfreigabe.');
+				}
+				$v['driver_opt_in'] = $input['driver_opt_in'];
+			}
 			if ($v['kind'] === 'customer' && !$v['customer_id']) {
 				throw new Problem('validation', 'Kunde erforderlich.');
 			}
@@ -348,6 +358,26 @@ final class Catalog {
 				throw $e;
 			}
 			throw new Problem('conflict', 'Diese STAKIS-Kundennummer ist bereits vergeben.', 409);
+		}
+		if ($kind === 'vehicles' && $old) {
+			$owner = VehicleContacts::owner($this->store, $row);
+			$transfer = !empty($old['customer_id']) && $old['customer_id'] !== $row['customer_id'];
+			if ($transfer || !VehicleContacts::driverAllowed($row, $owner)) {
+				VehicleContacts::revoke($this->store, $row['id']);
+			}
+		}
+		if ($kind === 'customers' && $old && (($old['contact_type'] ?? null) !== $row['contact_type'] || $old['archived'] !== $row['archived'])) {
+			for ($offset = 0; ; $offset += 500) {
+				$vehicles = $this->store->find('vehicles', ['customer_id' => $row['id']], 500, $offset);
+				foreach ($vehicles as $vehicle) {
+					if (!VehicleContacts::driverAllowed($vehicle, $row)) {
+						VehicleContacts::revoke($this->store, $vehicle['id']);
+					}
+				}
+				if (count($vehicles) < 500) {
+					break;
+				}
+			}
 		}
 		$this->journal->record(
 			$this->access->uid(),

@@ -36,6 +36,7 @@ final class Orders {
 				'description' => Rules::text($input['description'] ?? '', 10000),
 				'steps' => Rules::steps($input['steps'] ?? []),
 				'minutes' => Rules::integer($input['minutes'] ?? null, 1, 100000),
+				'loaner_requested' => ($input['loaner_requested'] ?? false) === true,
 				'planned_start' => Rules::date($input['planned_start'] ?? null, true),
 				'due_at' => Rules::date($input['due_at'] ?? null, true),
 				'priority' => Rules::choice($input['priority'] ?? 'normal', [
@@ -70,7 +71,8 @@ final class Orders {
 				);
 			}
 			// Serialise creation against vehicle archival.
-			$this->store->update('vehicles', $this->store->get('vehicles', $v['vehicle_id']), []);
+			$vehicle = $this->store->update('vehicles', $this->store->get('vehicles', $v['vehicle_id']), []);
+			$v['billing_kind'] = VehicleContacts::billingKind($vehicle, VehicleContacts::owner($this->store, $vehicle));
 			$v['planned_employee_id'] = $this->plannedEmployee($input['planned_employee_id'] ?? null);
 			$order = $this->store->insert('orders', $v);
 			$this->pickup?->ensureForOrder($order);
@@ -125,7 +127,7 @@ final class Orders {
 					throw new Problem('state', 'Zeitplanung nur für Entwürfe, offene oder pausierte Aufträge ändern.', 409);
 				}
 				if ($this->store->find('appointments', ['order_id' => $id, 'status' => 'confirmed'], 1)) {
-					throw new Problem('appointment', 'Dieser Auftrag ist mit einem Kundentermin verknüpft. Bitte den Termin im Terminbuch ändern.', 409);
+					throw new Problem('appointment', 'Dieser Auftrag ist mit einem Werkstatttermin verknüpft. Bitte den Termin im Terminbuch ändern.', 409);
 				}
 				if (count($o['planning_days'] ?? []) > 1) {
 					throw new Problem('planning', 'Mehrere geplante Arbeitstage können hier nicht geändert werden. Bitte die bestehende Tagesplanung beibehalten.', 409);
@@ -142,7 +144,7 @@ final class Orders {
 				if ($o['status'] !== 'draft') {
 					$this->ledger?->check(['allocations' => $allocations, 'planned_start' => $start, 'vehicle_id' => $o['vehicle_id']], $reason, $id);
 				}
-				$changes = ['minutes' => $minutes, 'planned_start' => $start, 'due_at' => $due, 'planning_days' => $allocations];
+				$changes = ['loaner_requested' => ($input['loaner_requested'] ?? $o['loaner_requested'] ?? false) === true, 'minutes' => $minutes, 'planned_start' => $start, 'due_at' => $due, 'planning_days' => $allocations];
 				if ($this->ledger) {
 					$changes += $this->ledger->bounds($allocations, $start);
 				}

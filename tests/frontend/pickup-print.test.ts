@@ -7,7 +7,7 @@ const qr = vi.hoisted(() => ({ toDataURL: vi.fn() }))
 vi.mock('../../src/api', () => ({ ...api, message: (e: Error) => e.message }))
 vi.mock('qrcode', () => ({ default: qr }))
 vi.mock('@nextcloud/vue/components/NcButton', () => ({ default: { props: { disabled: Boolean }, template: '<button type="button" :disabled="disabled"><slot /></button>' } }))
-vi.mock('../../src/components/Modal.vue', () => ({ default: { template: '<section><slot /></section>' } }))
+vi.mock('../../src/components/Modal.vue', () => ({ default: { template: '<section><slot name="navigation" /><slot /></section>' } }))
 import { pickupPrintHtml } from '../../src/pickup-print'
 import OrderDetail from '../../src/components/OrderDetail.vue'
 
@@ -32,6 +32,7 @@ describe('pickup print document', () => {
     const popup = { opener: window, document: { open, write, close }, addEventListener: listener, focus: vi.fn(), print: vi.fn(), close: vi.fn() }
     vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window)
     const w = mount(OrderDetail, { props: { order, vehicle, employees: [], master: true } }); await flushPromises()
+    await w.findAll('button').find(b => b.text() === 'Abholung')!.trigger('click')
     await w.findAll('button').find(b => b.text() === 'Abholschein drucken')!.trigger('click'); await flushPromises()
     expect(pickupCalls).toBe(2)
     expect(write.mock.calls[0][0]).toContain('Neuer Titel')

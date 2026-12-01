@@ -38,7 +38,7 @@ async function save() {
 <template>
   <section class="wm-card wm-form">
     <h2>{{ t('Zugänge für Meister und Terminannahme') }}</h2>
-    <p>{{ t('Meisterzugang: vollständige Werkstattverwaltung einschließlich Kunden, Zeiten, Abnahme, Preisen und Export. Zum Beispiel für Geschäftsleitung. Terminannahme: ausschließlich Kundentermine vereinbaren, ändern und absagen; vorhandene Kunden und Fahrzeuge auswählen. Neue Stammdaten legt der Meister an.') }}</p>
+    <p>{{ t('Meisterzugang: vollständige Werkstattverwaltung einschließlich Kunden, Zeiten, Abnahme, Preisen und Export. Zum Beispiel für Geschäftsleitung. Terminannahme: ausschließlich Werkstatttermine vereinbaren, ändern und absagen; vorhandene Kunden und Fahrzeuge auswählen. Neue Stammdaten legt der Meister an.') }}</p>
     <p>{{ t('Nextcloud-Administratoren besitzen bereits Meisterrechte. Bei mehrfachen Zuordnungen hat der Meisterzugang Vorrang. Wer nur Termine vereinbaren soll, darf daher weder Administrator noch Mitglied der Meistergruppe sein.') }}</p>
     <p v-if="!admin">{{ t('Ein Nextcloud-Administrator kann hier zusätzliche Benutzer freigeben.') }}</p>
     <template v-if="admin && data">

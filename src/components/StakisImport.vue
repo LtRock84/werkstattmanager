@@ -63,8 +63,8 @@ async function run(apply = false) {
 </script>
 
 <template>
-  <details class="wm-card">
-    <summary>{{ t('STAKIS PROFI importieren') }}</summary>
+  <section class="wm-card">
+    <h2>{{ t('STAKIS PROFI importieren') }}</h2>
     <div class="wm-form">
       <label>{{ t('STAKIS-CSV-Datei') }}<input type="file" accept=".csv,text/csv" :disabled="busy" @change="choose" /></label>
       <p>{{ t('Die Vorschau gleicht die Datei mit dem Bestand ab. Bei der Übernahme werden ausschließlich eindeutige neue Kunden und Fahrzeuge angelegt.') }}</p>
@@ -89,5 +89,5 @@ async function run(apply = false) {
         </details>
       </div>
     </div>
-  </details>
+  </section>
 </template>

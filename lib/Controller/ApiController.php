@@ -54,7 +54,11 @@ final class ApiController extends Controller {
 		string $q = '',
 		?string $id = null,
 		?string $ids = null,
+		?string $customer_id = null,
 	): JSONResponse {
+		if ($customer_id !== null && $kind !== 'vehicles') {
+			return $this->error(new Problem('validation', 'Kontaktfilter nur für Fahrzeuge.'));
+		}
 		$selectedIds = null;
 		if ($ids !== null) {
 			$selectedIds = explode(',', $ids);
@@ -68,6 +72,7 @@ final class ApiController extends Controller {
 				max(0, $offset),
 				array_filter(
 					[
+						'customer_id' => $customer_id,
 						'vehicle_id' => $vehicle_id,
 						'order_id' => $order_id,
 						'employee_id' => $employee_id,

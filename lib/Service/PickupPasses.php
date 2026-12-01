@@ -368,7 +368,7 @@ final class PickupPasses {
 		if ($appointment && $appointment['customer_email']) {
 			$email = $appointment['customer_email'];
 		}
-		if ($required && (!filter_var($email, FILTER_VALIDATE_EMAIL) || !$customer || $vehicle['kind'] !== 'customer')) {
+		if ($required && (!filter_var($email, FILTER_VALIDATE_EMAIL) || !VehicleContacts::canNotify($vehicle, $customer))) {
 			throw new Problem('pickup_email', 'Für den E-Mail-Versand bitte eine gültige Kundenadresse in der Fahrzeug- oder Terminakte hinterlegen.');
 		}
 		return [

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Werkstattmanager\Service;
 
 use OCA\Werkstattmanager\Db\Store;
+use OCA\Werkstattmanager\Domain\LoanerPeriod;
 use OCA\Werkstattmanager\Domain\Problem;
 use OCA\Werkstattmanager\Domain\ReceptionChecklist;
 use OCA\Werkstattmanager\Domain\Rules;
@@ -48,7 +49,30 @@ final class AppointmentBook {
 				}
 			}
 		}
+		$count = $this->ledger->settings()['settings']['loaner_count'] ?? 0;
+		foreach ($days as &$day) {
+			$period = new LoanerPeriod($day['date'] . ' 00:00 Europe/Berlin', null);
+			$day['loaner_peak'] = $period->peak($items);
+			$day['loaner_count'] = $count;
+		}
+		unset($day);
 		return ['items' => $items, 'orders' => $orders, 'days' => $days, 'settings' => $this->ledger->settings()];
+	}
+	public function loanerStock(): array {
+		$this->access->master();
+		$count = $this->ledger->settings()['settings']['loaner_count'] ?? 0;
+		return ['count' => $count];
+	}
+	public function loanerAvailability(string $arrival, ?string $pickup, ?string $id): array {
+		$this->access->appointments();
+		$start = Rules::date($arrival, true) ?? throw new Problem('validation', 'Ankunftszeit fehlt.');
+		$period = new LoanerPeriod($start, Rules::date($pickup, true));
+		return $this->availability($period, $id);
+	}
+	private function availability(LoanerPeriod $period, ?string $exclude): array {
+		$rows = $this->ledger->window('appointments', $period->start->format('Y-m-d'), $period->end->format('Y-m-d'));
+		return ['count' => $this->ledger->settings()['settings']['loaner_count'] ?? 0,
+			'occupied' => $period->peak($rows, $exclude)];
 	}
 	public function forOrder(string $id): array {
 		$this->access->master();
@@ -104,6 +128,7 @@ final class AppointmentBook {
 			$vehicle = $this->catalog->reference($input['vehicle_id'] ?? null, 'vehicles', true);
 			$vrow = $this->store->get('vehicles', $vehicle);
 			$this->store->update('vehicles', $vrow, []);
+			$owner = VehicleContacts::owner($this->store, $vrow);
 			$lines = $this->library->lines($input['service_lines'] ?? [], $status === 'confirmed', $old['service_lines'] ?? []);
 			$minutes = $lines
 				? array_sum(array_map(fn ($l) => ($l['minutes'] ?? 0) * $l['quantity'], $lines))
@@ -125,6 +150,10 @@ final class AppointmentBook {
 			}
 			$reason = Rules::text($input['override_reason'] ?? '', 2000);
 			$v = [
+				'billing_kind' => $old && $old['vehicle_id'] === $vehicle
+					? ($old['billing_kind'] ?? $vrow['kind'])
+					: VehicleContacts::billingKind($vrow, $owner),
+				'loaner_requested' => ($input['loaner_requested'] ?? $old['loaner_requested'] ?? false) === true,
 				'checklist' => ReceptionChecklist::validate($input['checklist'] ?? $old['checklist'] ?? null),
 				'vehicle_id' => $vehicle,
 				'title' => Rules::text($input['title'] ?? '', 255, true),
@@ -152,7 +181,7 @@ final class AppointmentBook {
 				'note' => Rules::text($input['note'] ?? '', 10000),
 				'override_reason' => $reason,
 				'reminder' => ($input['reminder'] ?? false) === true,
-				'notify_ready' => ($input['notify_ready'] ?? false) === true && $email !== '' && $vrow['kind'] === 'customer',
+				'notify_ready' => ($input['notify_ready'] ?? false) === true && $email !== '' && VehicleContacts::canNotify($vrow, $owner),
 				'order_id' => $old['order_id'] ?? null,
 			];
 			if ($v['notify_ready'] && $email === '') {
@@ -169,6 +198,20 @@ final class AppointmentBook {
 				throw new Problem('validation', 'Der geplante Arbeitsbeginn muss am ersten Arbeitstag liegen.');
 			}
 			$v += $this->ledger->bounds($v['allocations'], $arrival);
+			if (LoanerPeriod::reserved($v)) {
+				$period = new LoanerPeriod($arrival, $pickup);
+				$v['last_day'] = max($v['last_day'], $period->end->modify('-1 second')->format('Y-m-d'));
+				if (!$old || !LoanerPeriod::reserved($old) || $old['arrival'] !== $arrival || $old['pickup'] !== $pickup) {
+					$stock = $this->availability($period, $old['id'] ?? null);
+					$override = $input['loaner_override'] ?? null;
+					$acknowledged = $this->access->role() === 'master' && $stock['count'] > 0
+						&& is_array($override) && ($override['count'] ?? null) === $stock['count']
+						&& ($override['occupied'] ?? null) === $stock['occupied'];
+					if ($stock['occupied'] >= $stock['count'] && !$acknowledged) {
+						throw new Problem('loaner_full', 'Kein Ersatzwagen im gewählten Zeitraum frei. Bitte die Verfügbarkeit prüfen und den Zeitraum oder die Buchung anpassen.', 409);
+					}
+				}
+			}
 			if ($v['order_id'] && $vehicle !== $old['vehicle_id']) {
 				throw new Problem(
 					'validation',
@@ -189,11 +232,11 @@ final class AppointmentBook {
 				? $this->store->update('appointments', $old, $v)
 				: $this->store->insert('appointments', $v);
 			$scheduleChanged = $old && $row['status'] === 'confirmed' && $row['order_id'] && (
-				$old['work_start'] !== $row['work_start'] || $old['pickup'] !== $row['pickup'] || $old['arrival'] !== $row['arrival'] || $old['allocations'] !== $row['allocations']
+				($old['loaner_requested'] ?? false) !== $row['loaner_requested'] || $old['work_start'] !== $row['work_start'] || $old['pickup'] !== $row['pickup'] || $old['arrival'] !== $row['arrival'] || $old['allocations'] !== $row['allocations']
 			);
 			if ($scheduleChanged) {
 				$order = $this->store->get('orders', $row['order_id']);
-				$changes = ['planned_start' => $row['work_start'], 'due_at' => $row['pickup'], 'planning_days' => $row['allocations']];
+				$changes = ['loaner_requested' => $row['loaner_requested'], 'planned_start' => $row['work_start'], 'due_at' => $row['pickup'], 'planning_days' => $row['allocations']];
 				$changes += $this->ledger->bounds($row['allocations'], $row['work_start']);
 				$this->store->update('orders', $order, $changes);
 			}
@@ -215,6 +258,7 @@ final class AppointmentBook {
 			$calendarChanged
 				= $changed
 				|| !$old
+				|| ($old['loaner_requested'] ?? false) !== $row['loaner_requested']
 				|| $old['work_start'] !== $row['work_start']
 				|| $old['allocations'] !== $row['allocations'];
 			if (
@@ -244,7 +288,7 @@ final class AppointmentBook {
 				}
 			}
 			// Reminder validity uses the current schedule, not the last delivery revision.
-			if ($row['stage'] === 'ready' && $row['notify_ready'] && $status === 'confirmed' && $vrow['kind'] === 'customer' && !($this->pickupPasses?->readyDeliveryExists($row) ?? false)) {
+			if ($row['stage'] === 'ready' && $row['notify_ready'] && $status === 'confirmed' && VehicleContacts::canNotify($vrow, $owner) && !($this->pickupPasses?->readyDeliveryExists($row) ?? false)) {
 				$this->queue($row, 'email', 'ready');
 			}
 			if (
@@ -375,6 +419,9 @@ final class AppointmentBook {
 				'notify_ready',
 			]),
 		);
+		if ($channel === 'calendar') {
+			$payload['loaner_requested'] = $row['loaner_requested'] ?? false;
+		}
 		$payload['vehicle_label'] = $vehicle['plate'] ?: $vehicle['number'];
 		$customer = $vehicle['customer_id'] ? $this->store->get('customers', $vehicle['customer_id']) : null;
 		$payload['customer_name'] = $customer ? ($customer['contact'] ?: $customer['name']) : 'liebe Kundin, lieber Kunde';
@@ -420,6 +467,8 @@ final class AppointmentBook {
 				array_push($steps, ...$l['steps']);
 			}
 			$o = $this->store->insert('orders', [
+				'billing_kind' => $a['billing_kind'] ?? $this->store->get('vehicles', $a['vehicle_id'])['kind'],
+				'loaner_requested' => $a['loaner_requested'] ?? false,
 				'vehicle_id' => $a['vehicle_id'],
 				'title' => $a['title'],
 				'description' => $a['note'],
@@ -450,6 +499,14 @@ final class AppointmentBook {
 		$this->access->master();
 		return $this->store->transaction(function () use ($input) {
 			$row = $this->ledger->lock();
+			if (array_key_exists('loaner_count', $input)) {
+				if (($row['settings']['loaner_count'] ?? 0) !== ($input['previous_count'] ?? null)) {
+					throw new Problem('conflict', 'Der Ersatzwagenbestand wurde geändert. Bitte neu laden.', 409);
+				}
+				$count = Rules::integer($input['loaner_count'], 0, 10000) ?? throw new Problem('validation', 'Bitte die Anzahl der Ersatzwagen eingeben.');
+				$this->store->update('planning', $row, ['settings' => array_replace($row['settings'], ['loaner_count' => $count])]);
+				return ['count' => $count];
+			}
 			$limit = function (array $v): array {
 				return [
 					'minutes' => Rules::integer($v['minutes'] ?? 0, 0, 100000) ?? 0,
@@ -470,7 +527,7 @@ final class AppointmentBook {
 					$week[$i] = $limit($input['weekdays'][$i] ?? []);
 				}
 				return $this->store->update('planning', $row, [
-					'settings' => ['weekdays' => $week],
+					'settings' => array_replace($row['settings'], ['weekdays' => $week]),
 				]);
 			}
 			$day

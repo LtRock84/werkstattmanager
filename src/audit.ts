@@ -6,10 +6,10 @@ export function auditEntry(entry: Audit) {
   const titles: Record<string, string> = {
     'mail.templates_saved': t('Kundennachrichten und Fristenvorlauf geändert'),
     'revenue.saved': t('Plan- oder Ist-Umsatz erfasst oder korrigiert'),
-    'appointment.draft': t('Kundentermin als Entwurf gespeichert'),
-    'appointment.confirmed': t('Kundentermin bestätigt oder geändert'),
-    'appointment.cancelled': t('Kundentermin abgesagt'),
-    'appointment.order_created': t('Arbeitsauftrag aus Kundentermin erstellt'),
+    'appointment.draft': t('Werkstatttermin als Entwurf gespeichert'),
+    'appointment.confirmed': t('Werkstatttermin bestätigt oder geändert'),
+    'appointment.cancelled': t('Werkstatttermin abgesagt'),
+    'appointment.order_created': t('Arbeitsauftrag aus Werkstatttermin erstellt'),
     'service.saved': t('Werkstattleistung gespeichert'),
     'vehicles.saved': t('Fahrzeugdaten gespeichert'),
     'deadlines.saved': t('Termin oder Frist gespeichert'),
@@ -80,7 +80,7 @@ export function auditEntry(entry: Audit) {
   if (action === 'mileage.confirmed')
     add(t('Kilometerstand'), typeof details.value === 'number' ? `${details.value} km` : '')
   if (action.startsWith('appointment.')) {
-    add(t('Kundentermin'), details.title)
+    add(t('Werkstatttermin'), details.title)
     if (typeof details.arrival === 'string')
       add(t('Ankunft'), Number.isFinite(Date.parse(details.arrival)) ? stamp(details.arrival) : t('Zeitpunkt nicht mehr verfügbar'))
     add(t('Grund für zusätzliche Annahme'), details.reason)

@@ -3,11 +3,11 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { emptyChecklist, followUpWork, freePlanningDays, matchesAppointment } from '../../src/planning'
 import { auditEntry } from '../../src/audit'
 import type { Appointment, CapacityDay, Vehicle, Audit } from '../../src/types'
-vi.mock('@nextcloud/l10n', () => ({ translate: (_: string, s: string) => s }))
+vi.mock('@nextcloud/l10n', () => ({ translate: (_: string, s: string, values: Record<string, unknown> = {}) => s.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? '{' + key + '}')) }))
 const api = vi.hoisted(() => ({ all: vi.fn(), get: vi.fn(), post: vi.fn(), command: vi.fn() }))
 vi.mock('../../src/api', () => ({ ...api, message: (e: Error) => e.message }))
 vi.mock('@nextcloud/vue/components/NcButton', () => ({ default: { props: { disabled: Boolean }, template: '<button type="button" :disabled="disabled"><slot /></button>' } }))
-vi.mock('../../src/components/Modal.vue', () => ({ default: { props: ['dirty', 'locked'], template: '<div><slot /></div>' } }))
+vi.mock('../../src/components/Modal.vue', () => ({ default: { props: ['dirty', 'locked'], template: '<div><slot name="navigation" /><slot /></div>' } }))
 import AppointmentEditor from '../../src/components/AppointmentEditor.vue'
 import AppointmentBook from '../../src/components/AppointmentBook.vue'
 import ExistingWorkNotice from '../../src/components/ExistingWorkNotice.vue'
@@ -45,6 +45,7 @@ describe('workshop reception and planning', () => {
     expect(w.text()).toContain('Bisher wurde nichts gespeichert')
     expect(api.command).not.toHaveBeenCalled()
     expect(w.find('input[type="email"]').element).toHaveProperty('value','current@example.invalid')
+    await w.findAll('nav button').find(b=>b.text().includes('Prüfen'))!.trigger('click')
     await w.findAll('button').find(b=>b.text()==='Entwurf speichern')!.trigger('click'); await flushPromises()
     const payload=api.command.mock.calls[0][1]
     expect(payload).toMatchObject({id:undefined,version:undefined,status:'draft',arrival:'2026-10-09T06:00:00.000Z',pickup:null,work_start:null,note:'',override_reason:'',reminder:false,checklist:emptyChecklist()})
@@ -70,14 +71,14 @@ describe('workshop reception and planning', () => {
   it('filters cards while leaving full day capacity unchanged', async () => {
     api.get.mockImplementation(async(url:string)=>url.includes('/appointments?')?{items:[a,{...a,id:'a2',title:'Bremsen',stage:'ready'}],days:[day('2026-10-07',{used:90,free:390})],settings:{settings:{weekdays:{}}}}:{items:[]})
     const w=mount(AppointmentBook); await flushPromises()
-    await w.find('input[type="search"]').setValue('Bremsen'); expect(w.findAll('.wm-appointment')).toHaveLength(1)
-    expect(w.text()).toContain('1,5 von 8 Stunden verplant'); w.unmount()
+    await w.find('input[type="search"]').setValue('Bremsen'); expect(w.findAll('.wm-week-table .wm-event')).toHaveLength(1)
+    expect(w.text()).toContain('6,5 h frei'); w.unmount()
   })
   it('shows the saved appointment day and clears filters that would hide the result', async () => {
     api.get.mockImplementation(async(url:string)=>url.includes('/appointments?')?{items:[],days:[],settings:{settings:{weekdays:{}}}}:{items:[]})
     const w=mount(AppointmentBook); await flushPromises()
     await w.find('input[type="search"]').setValue('old search')
-    await w.findAll('button').find(b=>b.text().includes('Kundentermin anlegen'))!.trigger('click')
+    await w.findAll('button').find(b=>b.text().includes('Werkstatttermin anlegen'))!.trigger('click')
     w.findComponent(AppointmentEditor).vm.$emit('saved',{...a,arrival:'2026-11-10T07:00:00Z',status:'draft'}); await flushPromises()
     expect(w.find('input[type="date"]').element).toHaveProperty('value','2026-11-10')
     expect(w.find('input[type="search"]').element).toHaveProperty('value','')

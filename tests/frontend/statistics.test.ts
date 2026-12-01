@@ -82,7 +82,7 @@ describe('workshop reporting', () => {
     expect(w.text()).toContain('125 %')
     expect(w.text()).toContain('Fehlende Beträge')
     expect(w.text()).toContain('nicht als 0 €')
-    expect(w.text()).toContain('Interne Flottenarbeit')
+    expect(w.text()).toContain('Eigenarbeit')
     expect(w.findAll('button').filter((b) => b.text() === 'Beträge erfassen')).toHaveLength(1)
     expect(w.text()).toContain('auch vor dem Zeitraum')
     expect(w.text()).toContain('noch keinen Planungstag')

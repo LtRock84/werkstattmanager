@@ -29,7 +29,8 @@ const vehicle = ref(props.vehicle?.id ?? ''),
 const serviceLines = ref<ServiceLine[]>([])
 const overrideReason = ref('')
 const selectedTemplates = ref<Template[]>([])
-const { dirty } = useDirtySnapshot(() => ({ templates: selectedTemplates.value.map(template => template.id), vehicle: vehicle.value, title: title.value, description: description.value, steps: steps.value, minutes: minutes.value, start: start.value, end: end.value, priority: priority.value, lines: serviceLines.value, override: overrideReason.value, plannedEmployee: plannedEmployee.value }))
+const loaner = ref(false)
+const { dirty } = useDirtySnapshot(() => ({ loaner: loaner.value, templates: selectedTemplates.value.map(template => template.id), vehicle: vehicle.value, title: title.value, description: description.value, steps: steps.value, minutes: minutes.value, start: start.value, end: end.value, priority: priority.value, lines: serviceLines.value, override: overrideReason.value, plannedEmployee: plannedEmployee.value }))
 let automaticTitle = ''
 watch([serviceLines, selectedTemplates], ([lines, templates]) => {
   const extra = lineMinutes(lines)
@@ -105,6 +106,7 @@ function data() {
     steps: [...new Set([...selectedTemplates.value.flatMap(template => template.steps), ...serviceLines.value.flatMap(l => [l.quantity + ' × ' + l.title, ...l.steps]), ...steps.value.split('\n').map(x => x.trim()).filter(Boolean)])],
     minutes: minutes.value || null,
     planned_start: iso(start.value),
+    loaner_requested: loaner.value,
     due_at: iso(end.value),
     priority: priority.value,
     ...(props.defectId ? { defect_id: props.defectId } : {}),
@@ -249,6 +251,7 @@ async function saveTemplate() {
           {{ n }} min
 </NcButton><NcButton @click="minutes = null">{{ t('Ohne Vorgabe') }}</NcButton>
       </div>
+      <label class="wm-check"><input v-model="loaner" type="checkbox" />{{ t('Kunde wünscht einen Ersatzwagen') }}</label><p v-if="loaner" class="wm-muted">{{ t('Der Auftrag hält den Wunsch fest. Die Reservierung erfolgt beim Werkstatttermin im Terminbuch.') }}</p>
       <label>{{ t('Mitarbeiter vorplanen (optional)') }}
         <select v-model="plannedEmployee">
           <option value="">{{ t('Keine Vorplanung') }}</option>

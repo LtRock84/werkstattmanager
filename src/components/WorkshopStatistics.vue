@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import SectionNav from './SectionNav.vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import Modal from './Modal.vue'
 import { get, post, message, url } from '../api'
@@ -178,10 +179,16 @@ onMounted(load)
 onBeforeUnmount(() => {
   sequence++
 })
+const section = ref('overview')
+const sections = [
+  ['overview', t('Überblick')], ['revenue', t('Umsatz')], ['jobs', t('Auftragsbeträge')],
+  ['time', t('Arbeitszeiten')], ['capacity', t('Auslastung')],
+]
 </script>
 <template>
   <section class="wm-statistics" :aria-busy="busy">
     <h1 class="wm-report-print-title">{{ t('Werkstattauswertung') }}</h1>
+    <SectionNav v-model="section" :options="sections" :label="t('Auswertung')" />
     <form class="wm-report-filter" @submit.prevent="load">
       <label>{{ t('Von') }}<input v-model="from" type="date" required :disabled="busy" /></label>
       <label>{{ t('Bis') }}<input v-model="to" type="date" required :disabled="busy" /></label>
@@ -189,7 +196,7 @@ onBeforeUnmount(() => {
         }}<select v-model="scope" :disabled="busy">
           <option value="all">{{ t('Gesamte Werkstatt') }}</option>
           <option value="customer">{{ t('Kundenfahrzeuge') }}</option>
-          <option value="fleet">{{ t('Eigene Flotte') }}</option>
+          <option value="fleet">{{ t('Eigenarbeiten') }}</option>
         </select></label>
       <NcButton :disabled="busy || invalidDates" @click="load">
 {{
@@ -206,7 +213,7 @@ onBeforeUnmount(() => {
     <p class="wm-guide">
       {{
         t(
-          'Alle Beträge in Euro netto. Ist-Umsatz ist der von Ihnen erfasste abgerechnete Auftragsbetrag am Umsatzdatum. Planumsatz ist eine Erwartung, kein Zahlungseingang. Bereits abgerechnete Nacharbeiten erzeugen keinen zweiten Planumsatz. Ist-Umsatz zählt nur bei aktuell abgeschlossenen Aufträgen. Die App ersetzt keine Buchhaltung. Fehlende Beträge zählen nicht als 0 €. Eigene Flotte erzeugt keinen Kundenumsatz.',
+          'Alle Beträge in Euro netto. Ist-Umsatz ist der von Ihnen erfasste abgerechnete Auftragsbetrag am Umsatzdatum. Planumsatz ist eine Erwartung, kein Zahlungseingang. Bereits abgerechnete Nacharbeiten erzeugen keinen zweiten Planumsatz. Ist-Umsatz zählt nur bei aktuell abgeschlossenen Aufträgen. Die App ersetzt keine Buchhaltung. Fehlende Beträge zählen nicht als 0 €. Eigenarbeit erzeugt keinen Kundenumsatz.',
         )
       }}
     </p>
@@ -217,6 +224,7 @@ onBeforeUnmount(() => {
         {{ t('Angezeigter Zeitraum') }}:
         <strong>{{ date(report.from) }} – {{ date(report.to) }}</strong>
       </p>
+      <section :class="{ 'wm-panel-inactive': section !== 'overview' }">
       <div class="wm-report-cards">
         <article>
           <h2>{{ t('Erfasster Ist-Umsatz') }}</h2>
@@ -236,7 +244,7 @@ onBeforeUnmount(() => {
         <article>
           <h2>{{ t('Erfasste Arbeitszeit') }}</h2>
           <strong>{{ hours(report.summary.work_seconds) }}</strong>
-          <p>{{ t('Davon eigene Flotte') }}: {{ hours(report.summary.fleet_seconds) }}</p>
+          <p>{{ t('Davon Eigenarbeit') }}: {{ hours(report.summary.fleet_seconds) }}</p>
           <p>{{ t('Laufende Buchungen bis zur letzten Aktualisierung; Pausen zählen nicht.') }}</p>
         </article>
         <article>
@@ -259,7 +267,7 @@ onBeforeUnmount(() => {
         {{ report.summary.undated_jobs }}
         {{
           t(
-            'offene Aufträge haben noch keinen Planungstag. Sie stehen unten zur Bearbeitung, fließen aber nicht in den Planumsatz dieses Zeitraums ein.',
+            'offene Aufträge haben noch keinen Planungstag. Sie stehen unter „Auftragsbeträge“ zur Bearbeitung, fließen aber nicht in den Planumsatz dieses Zeitraums ein.',
           )
         }}
       </p>
@@ -267,6 +275,8 @@ onBeforeUnmount(() => {
         {{ report.summary.long_intervals }}
         {{ t('Zeitbuchungen dauern mindestens 10 Stunden. Bitte im jeweiligen Auftrag prüfen.') }}
       </p>
+      </section>
+      <section :class="{ 'wm-panel-inactive': section !== 'revenue' }">
       <h2>{{ t('Umsatz nach Monat') }}</h2>
       <div class="wm-report-table">
         <table>
@@ -294,6 +304,8 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </div>
+      </section>
+      <section :class="{ 'wm-panel-inactive': section !== 'jobs' }">
       <h2>{{ t('Auftragsbeträge erfassen') }}</h2>
       <p>
         {{
@@ -322,7 +334,7 @@ onBeforeUnmount(() => {
               <th scope="row">
                 {{ j.title }}<br />{{ j.vehicle_label
                 }}<small>{{
-                  j.source_kind === 'orders' ? orderNumber(j.source_id) : t('Kundentermin')
+                  j.source_kind === 'orders' ? orderNumber(j.source_id) : t('Werkstatttermin')
                 }}</small>
               </th>
               <td>
@@ -349,7 +361,7 @@ onBeforeUnmount(() => {
 {{
                   t('Beträge erfassen')
                 }}
-</NcButton><span v-else>{{ t('Interne Flottenarbeit') }}</span>
+</NcButton><span v-else>{{ t('Eigenarbeit') }}</span>
                 <NcButton v-if="j.source_kind === 'orders'" @click="emit('order', j.source_id)">{{ t('Auftrag öffnen') }}</NcButton>
               </td>
             </tr>
@@ -361,6 +373,8 @@ onBeforeUnmount(() => {
         t('Weitere Vorgänge anzeigen')
       }}
 </NcButton>
+      </section>
+      <section :class="{ 'wm-panel-inactive': section !== 'time' }">
       <h2>{{ t('Arbeitszeit je Mitarbeiter') }}</h2>
       <p>
         {{
@@ -378,7 +392,7 @@ onBeforeUnmount(() => {
             <tr>
               <th scope="col">{{ t('Mitarbeiter') }}</th>
               <th scope="col">{{ t('Arbeitszeit') }}</th>
-              <th scope="col">{{ t('Davon Flotte') }}</th>
+              <th scope="col">{{ t('Davon Eigenarbeit') }}</th>
               <th scope="col">{{ t('Bearbeitete Aufträge') }}</th>
             </tr>
           </thead>
@@ -434,6 +448,8 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </div>
+      </section>
+      <section :class="{ 'wm-panel-inactive': section !== 'capacity' }">
       <h2>{{ t('Tagesauslastung der gesamten Werkstatt') }}</h2>
       <NcButton @click="emit('appointments')">{{ t('Terminbuch öffnen / Stundenbudget ändern') }}</NcButton>
       <div class="wm-report-table">
@@ -477,6 +493,7 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </div>
+      </section>
     </template>
     <Modal
       v-if="selected"

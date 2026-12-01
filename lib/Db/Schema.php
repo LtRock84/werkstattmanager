@@ -55,6 +55,7 @@ final class Schema {
 		],
 		'planning' => ['settings' => 'j'],
 		'appointments' => [
+			'billing_kind' => 's',
 			'notify_ready' => 'b',
 			'checklist' => 'j',
 			'vehicle_id' => 'id',
@@ -70,6 +71,7 @@ final class Schema {
 			'stage' => 's',
 			'note' => 't',
 			'override_reason' => 't',
+			'loaner_requested' => 'b',
 			'reminder' => 'b',
 			'order_id' => 'id',
 			'first_day' => 's',
@@ -102,6 +104,7 @@ final class Schema {
 		],
 
 		'customers' => [
+			'contact_type' => 's',
 			'deadline_emails' => 'b',
 			'name' => 's',
 			'address' => 't',
@@ -113,6 +116,7 @@ final class Schema {
 			'archived' => 'b',
 		],
 		'vehicles' => [
+			'driver_opt_in' => 'b',
 			'customer_id' => 'id',
 			'kind' => 's',
 			'vehicle_class' => 's',
@@ -145,6 +149,7 @@ final class Schema {
 			'archived' => 'b',
 		],
 		'orders' => [
+			'billing_kind' => 's',
 			'planned_employee_id' => 'id',
 			'service_lines' => 'j',
 			'planning_days' => 'j',
@@ -156,6 +161,7 @@ final class Schema {
 			'description' => 't',
 			'steps' => 'j',
 			'minutes' => 'i',
+			'loaner_requested' => 'b',
 			'planned_start' => 's',
 			'due_at' => 's',
 			'priority' => 's',

@@ -428,10 +428,11 @@ def main():
                 wait_for_http('http://' + address)
                 current=Client('http://'+address,'ci-master',passwords['master'])
                 assert current.call('/api/v1/records/vehicles?id='+preserved['id'])['items'][0]['plate']=='CI-UPGRADE-PRESERVE'
+                assert current.call('/api/v1/records/vehicles?id='+preserved['id'])['items'][0].get('driver_opt_in') is None
                 upgraded_customer=current.call('/api/v1/records/customers?id='+old_customer['id'])['items'][0]
                 if 'deadline_emails' not in old_customer:
                     assert upgraded_customer.pop('deadline_emails') is False
-                for field in ('address', 'stakis_customer_number'):
+                for field in ('address', 'stakis_customer_number', 'contact_type'):
                     if field not in old_customer:
                         assert upgraded_customer.pop(field) is None
                 assert upgraded_customer==old_customer
@@ -441,10 +442,16 @@ def main():
                 upgraded_order=current.call('/api/v1/records/orders?id='+preserved_order['id'])['items'][0]
                 if 'planned_employee_id' not in preserved_order:
                     assert upgraded_order.pop('planned_employee_id') is None
+                if 'loaner_requested' not in preserved_order:
+                    assert upgraded_order.pop('loaner_requested') is False
+                if 'billing_kind' not in preserved_order:
+                    assert upgraded_order.pop('billing_kind') is None
                 assert upgraded_order==preserved_order
                 if old_appointment:
                     now=next(a for a in current.call('/api/v1/appointments?from=2026-12-07&to=2026-12-07')['items'] if a['id']==old_appointment['id'])
-                    if 'checklist' not in old_appointment: assert now.pop('checklist') is None
+                    for field in ('checklist', 'loaner_requested', 'billing_kind'):
+                        if field not in old_appointment:
+                            assert now.pop(field) is (False if field == 'loaner_requested' else None)
                     assert now==old_appointment
                 if previous_version == '0.5.1':
                     calendar_settings = current.call('/api/v1/calendar-settings')
@@ -461,8 +468,16 @@ def main():
                     upgraded_rank_order=current.call('/api/v1/records/orders?id='+old_rank_order['id'])['items'][0]
                     if 'planned_employee_id' not in old_rank_order:
                         assert upgraded_rank_order.pop('planned_employee_id') is None
+                    if 'loaner_requested' not in old_rank_order:
+                        assert upgraded_rank_order.pop('loaner_requested') is False
+                    if 'billing_kind' not in old_rank_order:
+                        assert upgraded_rank_order.pop('billing_kind') is None
                     assert upgraded_rank_order==old_rank_order
-                    assert next(a for a in current.call('/api/v1/appointments?from=2026-12-08&to=2026-12-08')['items'] if a['id']==old_rank_appointment['id'])==old_rank_appointment
+                    upgraded_rank_appointment=next(a for a in current.call('/api/v1/appointments?from=2026-12-08&to=2026-12-08')['items'] if a['id']==old_rank_appointment['id'])
+                    for field in ('loaner_requested', 'billing_kind'):
+                        if field not in old_rank_appointment:
+                            assert upgraded_rank_appointment.pop(field) is (False if field == 'loaner_requested' else None)
+                    assert upgraded_rank_appointment==old_rank_appointment
                     print('PASS SQL upgrade service-usage backfill: linked historical appointment/order counted once; every old field/version unchanged')
                 print(f'PASS upgrade from {previous_version} with existing vehicle'+(' and appointment preserved' if old_appointment else ' preserved'))
             assert json.loads(occ('app:list', '--output=json'))['enabled']['werkstattmanager'] == version

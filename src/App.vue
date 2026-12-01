@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { loadState } from '@nextcloud/initial-state'
 import { isAxiosError } from '@nextcloud/axios'
@@ -7,6 +7,7 @@ import { all, list, get, post, url, message } from './api'
 import { t, vehicleLabel, stamp, date, statusText, orderNumber, deadlineState } from './format'
 import type {
   Role,
+  Customer,
   Order,
   Vehicle,
   Employee,
@@ -21,6 +22,8 @@ import type {
   Page,
   FailedNotification,
 } from './types'
+import DeadlineBadge from './components/DeadlineBadge.vue'
+import SectionNav from './components/SectionNav.vue'
 import CompanyHeader from './components/CompanyHeader.vue'
 import UpdateNotice from './components/UpdateNotice.vue'
 import CompanySettings from './components/CompanySettings.vue'
@@ -31,6 +34,7 @@ import AccessSettings from './components/AccessSettings.vue'
 import AppointmentBook from './components/AppointmentBook.vue'
 import ServiceCatalogue from './components/ServiceCatalogue.vue'
 import WorkshopStatistics from './components/WorkshopStatistics.vue'
+import LoanerStock from './components/LoanerStock.vue'
 import PriceCalculator from './components/PriceCalculator.vue'
 import MailSettings from './components/MailSettings.vue'
 import CustomerMailSettings from './components/CustomerMailSettings.vue'
@@ -44,12 +48,16 @@ import DefectDetail from './components/DefectDetail.vue'
 import EntityEditor from './components/EntityEditor.vue'
 const role = loadState<Role>('werkstattmanager', 'mode', 'tablet'),
   master = role === 'master'
-const pricingVisited = ref(false), statisticsVisited = ref(false), settingsVisited = ref(false)
+const pricingVisited = ref(false), statisticsVisited = ref(false)
 const page = ref(master ? 'dashboard' : 'orders'),
   search = ref(''),
   status = ref(master ? '' : 'open'),
   employeeFilter = ref(''),
-  fleetFilter = ref('')
+  ownerFilter = ref('')
+const owners = ref<Customer[]>([])
+let ownersLoadedAt = 0
+const ownerNames = computed(() => new Map(owners.value.map(c => [c.id, c.name])))
+const appointmentBook = ref<InstanceType<typeof AppointmentBook>>()
 const orders = ref<Order[]>([]),
   vehicles = ref<Vehicle[]>([]),
   employees = ref<Employee[]>([]),
@@ -58,8 +66,25 @@ const orders = ref<Order[]>([]),
   defects = ref<Defect[]>([]),
   deadlines = ref<Deadline[]>([]),
   records = ref<Row[]>([])
-const library = ref<Editable>('templates'),
-  busy = ref(false),
+const libraryTab = ref('customers')
+const library = computed(() => {
+  const key = libraryTab.value
+  if (key === 'customers' || key === 'employees' || key === 'templates' || key === 'snippets') return key
+  return null
+})
+const exportKinds = [
+  ['customers', t('Kunden')], ['vehicles', t('Fahrzeuge')], ['orders', t('Aufträge')],
+  ['intervals', t('Arbeitszeiten')], ['parts', t('Teile')], ['defects', t('Mängel')],
+  ['deadlines', t('Fristen')], ['mileage', t('Kilometerstände')], ['audit', t('Historie')],
+] as const
+const settingsTab = ref('company')
+const libraryTabs = [
+  ['customers', t('Kunden / Firmen')], ['employees', t('Mitarbeiter')],
+  ['templates', t('Auftragsvorlagen')], ['snippets', t('Textbausteine')],
+  ['loaners', t('Ersatzwagen')],
+  ['messages', t('Kundennachrichten')], ['import', t('STAKIS-Import')],
+]
+const busy = ref(false),
   error = ref(''),
   lastUpdated = ref<number | null>(null),
   online = ref(navigator.onLine),
@@ -71,13 +96,14 @@ const review = ref<Order[]>([]),
   dashboardMore = ref(false)
 const failedNotifications = ref<FailedNotification[]>([])
 const notificationsMore = ref(false)
+const orderStart = ref<'work' | 'parts'>('work')
 const selectedOrder = ref<Order | null>(null),
   selectedVehicle = ref<Vehicle | null>(null),
   selectedDefect = ref<Defect | null>(null),
   composer = ref(false),
   composeVehicle = ref<Vehicle | undefined>(),
   composeDefect = ref<Defect | undefined>(),
-  editor = ref<{ kind: Editable; row?: Row; vehicleId?: string } | null>(null)
+  editor = ref<{ kind: Editable; row?: Row; vehicleId?: string; customerId?: string } | null>(null)
 const settings = ref({
     master_group: 'werkstatt-meister',
     tablet_group: 'werkstatt-tablet',
@@ -91,38 +117,39 @@ const settings = ref({
 const vehicleCache = ref<Record<string, Vehicle>>({})
 const vehicleById = (id: string) =>
   vehicleCache.value[id] ?? vehicles.value.find((v) => v.id === id)
-const navigation = computed(() =>
-  master
-    ? [
-        ['dashboard', t('Übersicht')],
-        ['appointments', t('Terminbuch')],
-        ['services', t('Leistungskatalog')],
-        ['pricing', t('Preise kalkulieren')],
-        ['statistics', t('Auswertung')],
-        ['orders', t('Aufträge')],
-        ['vehicles', t('Fahrzeuge')],
-        ['deadlines', t('Termine & Fristen')],
-        ['defects', t('Mängel')],
-        ['parts', t('Teile')],
-        ['library', t('Stammdaten & Vorlagen')],
-        ['settings', t('Einstellungen')],
-      ]
-    : [['orders', t('Werkstattaufträge')]],
-)
+const settingsTabs = computed(() => [
+  ['company', t('Firma und Logo')], ['access', t('Zugänge')], ['mail', t('E-Mail-Absender')],
+  ['calendar', t('Kalender')], ['export', t('Datenexport')],
+  ...(settings.value.admin ? [['privacy', t('Datenschutz')]] : []),
+])
+const navigationGroups = master ? [
+  { title: t('Werkstatt'), pages: [
+    ['dashboard', t('Übersicht')], ['appointments', t('Terminbuch')], ['orders', t('Aufträge')],
+    ['defects', t('Mängel')], ['parts', t('Teile')],
+  ] },
+  { title: t('Fahrzeuge & Fristen'), pages: [['vehicles', t('Fahrzeuge')], ['deadlines', t('Termine & Fristen')]] },
+  { title: t('Leistungen und Preise'), pages: [
+    ['services', t('Leistungskatalog')], ['pricing', t('Preise kalkulieren')], ['statistics', t('Auswertung')],
+  ] },
+  { title: t('Verwaltung'), pages: [['library', t('Stammdaten & Vorlagen')], ['settings', t('Einstellungen')]] },
+] : [{ title: '', pages: [['orders', t('Werkstattaufträge')]] }]
+const navigation = navigationGroups.flatMap(group => group.pages)
+const orderTabs = [
+  ...(master ? [['', t('Alle')]] : []),
+  ...(master ? ['draft', 'open', 'active', 'paused', 'review', 'completed', 'cancelled'] : ['open', 'active', 'paused', 'review'])
+    .map(key => [key, statusText(key)]),
+]
 const heading = computed(
-  () => navigation.value.find((x) => x[0] === page.value)?.[1] ?? t('Werkstatt'),
+  () => navigation.find((x) => x[0] === page.value)?.[1] ?? t('Werkstatt'),
 )
 const pageHelp = computed(
   () =>
     ({
-      statistics: [t('Umsatz und Werkstatt im Blick'), t('Zeitraum wählen, fehlende Auftragsbeträge erfassen und Arbeitszeiten sowie Auslastung vergleichen.')],
-      appointments: [t('Termine einfach annehmen'), t('Leistungen auswählen, Arbeitszeit prüfen und einen freien Tag wählen. Aus einem bestätigten Termin kann ein Arbeitsauftrag entstehen.')],
       services: [t('Alle Werkstattleistungen an einem Ort'), t('Leistungen, eigene Zeiten, Pakete und Vergleichspreise für Terminannahme und Auftragserstellung pflegen.')],
-      pricing: [t('Preise nachvollziehbar kalkulieren'), t('Jahreskosten eintragen, abrechenbare Stunden festlegen und Leistungen auswählen. Preise erst nach eigener Prüfung in den Katalog übernehmen.')],
       dashboard: [
         t('Was steht heute an?'),
         t(
-          'Die vier Felder zeigen, wo etwas zu tun ist. Zum Bearbeiten auf ein Feld klicken. Einen Auftrag legen Sie mit „Neuer Auftrag“ an.',
+          'Die vier Felder zeigen, wo etwas zu tun ist. Zum Bearbeiten auf ein Feld klicken. Neue Arbeiten planen Sie mit „Werkstatttermin anlegen“.',
         ),
       ],
       orders: master
@@ -162,37 +189,25 @@ const pageHelp = computed(
           'Öffnen Sie den zugehörigen Auftrag, um eine Anforderung als bestellt oder eingetroffen zu markieren. Die Bestellung beim Lieferanten erledigen Sie außerhalb dieser App.',
         ),
       ],
-      library: [
-        t('Einmal vorbereiten, täglich Zeit sparen'),
-        t(
-          'Hier pflegen Sie Kunden, Mitarbeiternamen, Auftragsvorlagen und Textbausteine. Vorlagen füllen einen Auftrag aus; Textbausteine ergänzen einzelne Arbeitsschritte.',
-        ),
-      ],
-      settings: [
-        t('Zugänge und Verwaltung'),
-        t(
-          'Diese Einstellungen betreffen Rechte und Datenverwaltung. Für die tägliche Werkstattarbeit müssen Sie hier nichts ändern.',
-        ),
-      ],
     })[page.value] ?? [],
 )
 const visibleOrders = computed(() =>
   orders.value.filter((o) => !employeeFilter.value || o.last_employee_id === employeeFilter.value || o.planned_employee_id === employeeFilter.value),
 )
-const shownVehicles = computed(() =>
-  vehicles.value.filter((v) => !fleetFilter.value || v.kind === fleetFilter.value),
-)
 const due = computed(() =>
   deadlines.value.filter((d) => deadlineState(d, vehicleById(d.vehicle_id)) !== 'later'),
 )
-function selectVehicleOrder(order: Order) {
+function selectOrder(order: Order, start: 'work' | 'parts' = 'work') {
+  orderStart.value = start
   selectedOrder.value = order
 }
 function defectSaved() {
   selectedDefect.value = null
   void load()
 }
-function entitySaved() {
+function entitySaved(row: Row) {
+  if (editor.value?.kind === 'vehicles' && selectedVehicle.value?.id === row.id) selectedVehicle.value = row as Vehicle
+  if (editor.value?.kind === 'customers') ownersLoadedAt = 0
   editor.value = null
   void refresh()
 }
@@ -245,18 +260,17 @@ async function load(append = false) {
       orders.value = append ? [...orders.value, ...p.items] : p.items
       more.value = p.more
     } else if (page.value === 'vehicles') {
-      const p = await visiblePage(
-        'vehicles',
-        {
-          q: search.value,
-        },
-        vehicles.value.length,
-        append,
-      )
+      const refreshOwners = Date.now() - ownersLoadedAt > 60000
+      const [p, contacts] = await Promise.all([
+        visiblePage('vehicles', { q: search.value, ...(ownerFilter.value ? { customer_id: ownerFilter.value } : {}) }, vehicles.value.length, append),
+        refreshOwners ? all('customers') : owners.value,
+      ])
       if (rev !== revision) return
+      if (refreshOwners) ownersLoadedAt = Date.now()
+      owners.value = contacts
       vehicles.value = append ? [...vehicles.value, ...p.items] : p.items
       more.value = p.more
-    } else if (page.value === 'library') {
+    } else if (page.value === 'library' && library.value) {
       const p = await visiblePage(
         library.value,
         {
@@ -302,7 +316,7 @@ async function load(append = false) {
       more.value = false
     } else if (page.value === 'settings') {
       settings.value = await get('/api/v1/settings')
-      await loadFailedNotifications()
+      if (!settings.value.admin && settingsTab.value === 'privacy') settingsTab.value = 'company'
       more.value = false
     }
     active.value = await all('active')
@@ -412,10 +426,13 @@ onBeforeUnmount(() => {
   window.removeEventListener('online', connectivity)
   window.removeEventListener('offline', connectivity)
 })
-watch([page, library, status, employeeFilter], () => {
+watch(page, () => {
+  const root = document.getElementById('werkstattmanager')
+  if (root) root.scrollTop = 0
+}, { flush: 'post' })
+watch([page, libraryTab, status, employeeFilter, ownerFilter], () => {
   if (page.value === 'pricing') pricingVisited.value = true
   if (page.value === 'statistics') statisticsVisited.value = true
-  if (page.value === 'settings' || page.value === 'library') settingsVisited.value = true
   ++revision
   search.value = ''
   more.value = false
@@ -431,6 +448,16 @@ watch(search, () => {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(() => void load(), 250)
 })
+async function startAppointment(v?: Vehicle) {
+  selectedVehicle.value = null
+  page.value = 'appointments'
+  await nextTick()
+  appointmentBook.value?.startAppointment(v)
+}
+function showContactVehicles(id: string) {
+  ownerFilter.value = id
+  page.value = 'vehicles'
+}
 function create(v?: Vehicle, d?: Defect) {
   selectedDefect.value = null
   composeVehicle.value = v
@@ -449,22 +476,22 @@ async function orderCreated(o: Order) {
       ? t('Entwurf gespeichert. Der Auftrag ist noch nicht am Tablet sichtbar.')
       : t('Auftrag freigegeben. Die Mitarbeiter können ihn jetzt am Tablet starten.')
   composer.value = false
-  selectedOrder.value = o
+  selectOrder(o)
   await load()
 }
-async function openOrder(id: string) {
+async function openOrder(id: string, start: 'work' | 'parts' = 'work') {
   try {
     let o = orders.value.find((x) => x.id === id) || review.value.find((x) => x.id === id)
     if (!o) o = (await list('orders', { id })).items[0]
     if (o) {
-      selectedOrder.value = o
+      selectOrder(o, start)
       await ensureVehicle(o.vehicle_id)
     }
   } catch (e) {
     error.value = message(e)
   }
 }
-async function openAppointmentOrder(o: Order) { await ensureVehicle(o.vehicle_id); selectedOrder.value = o }
+async function openAppointmentOrder(o: Order) { await ensureVehicle(o.vehicle_id); selectOrder(o) }
 async function ensureVehicle(id: string) {
   if (!vehicleById(id)) {
     const v = (await list('vehicles', { id })).items[0]
@@ -541,7 +568,7 @@ async function erase() {
 <template>
   <DriverForm v-if="role === 'driver'" />
   <PickupPass v-else-if="role === 'pickup'" />
-  <main v-else-if="role === 'reception'" class="wm-app wm-reception"><CompanyHeader /><h1>{{ t('Terminannahme') }}</h1><p class="wm-guide">{{ t('Kundentermine vereinbaren, ändern oder absagen. Arbeitsaufträge und Werkstattverwaltung übernimmt der Meister.') }}</p><AppointmentBook :reception="true" /></main>
+  <main v-else-if="role === 'reception'" class="wm-app wm-reception"><CompanyHeader /><h1>{{ t('Terminannahme') }}</h1><p class="wm-guide">{{ t('Werkstatttermine vereinbaren, ändern oder absagen. Arbeitsaufträge und Werkstattverwaltung übernimmt der Meister.') }}</p><AppointmentBook :reception="true" /></main>
   <div v-else class="wm-shell" :class="{ 'wm-tablet': !master, 'wm-report-page': page === 'statistics' }">
     <aside class="wm-sidebar" :class="{ 'wm-sidebar--support': master }">
       <div class="wm-brand">
@@ -552,17 +579,26 @@ async function erase() {
           }}</small>
         </div>
       </div>
-      <nav :aria-label="t('Werkstattnavigation')">
-        <button
-          v-for="[key, label] in navigation"
-          :key="key"
-          :class="{ selected: page === key }"
-          :aria-current="page === key ? 'page' : undefined"
-          @click="page = key"
-        >
-          {{ label }}
-        </button>
+      <nav class="wm-desktop-navigation" :aria-label="t('Werkstattnavigation')">
+        <div v-for="group in navigationGroups" :key="group.title" class="wm-nav-group">
+          <strong v-if="group.title">{{ group.title }}</strong>
+          <button
+v-for="[key, label] in group.pages" :key="key" type="button"
+            :class="{ selected: page === key }" :aria-current="page === key ? 'page' : undefined"
+            @click="page = key"
+>
+{{ label }}
+</button>
+        </div>
       </nav>
+      <div v-if="master" class="wm-mobile-navigation">
+        <label for="wm-page-select">{{ t('Werkstattnavigation') }}</label>
+        <select id="wm-page-select" v-model="page">
+          <optgroup v-for="group in navigationGroups" :key="group.title" :label="group.title">
+            <option v-for="[key, label] in group.pages" :key="key" :value="key">{{ label }}</option>
+          </optgroup>
+        </select>
+      </div>
       <div class="wm-sidebar-note">
         <span :class="online ? 'wm-dot' : 'wm-dot-off'"></span>{{ online ? t('Verbunden') : t('Offline')
         }}<small>{{
@@ -582,11 +618,14 @@ async function erase() {
           }}</span>
           <h1>{{ heading }}</h1>
         </div>
-        <NcButton v-if="master" variant="primary" :disabled="busy || !online" @click="create()">
-          + {{ t('Neuer Auftrag') }}
+        <NcButton v-if="master && (page === 'dashboard' || page === 'orders')" variant="primary" :disabled="busy || !online" @click="startAppointment()">
+          + {{ t('Werkstatttermin anlegen') }}
         </NcButton>
       </header>
-      <section class="wm-guide" :aria-label="t('Hilfe zu dieser Ansicht')">
+      <SectionNav v-if="page === 'settings'" v-model="settingsTab" :label="heading" :options="settingsTabs" />
+      <SectionNav v-if="page === 'library'" v-model="libraryTab" :label="heading" :options="libraryTabs" />
+      <SectionNav v-if="page === 'orders'" v-model="status" :label="t('Auftragsstatus')" :options="orderTabs" />
+      <section v-if="pageHelp.length" class="wm-guide" :aria-label="t('Hilfe zu dieser Ansicht')">
         <strong>{{ pageHelp[0] }}</strong>
         <p>{{ pageHelp[1] }}</p>
       </section>
@@ -598,16 +637,30 @@ async function erase() {
       </p>
       <p v-if="notice" role="status" class="wm-success">{{ notice }}</p>
       <p v-if="busy" role="status">{{ t('Wird geladen …') }}</p>
-      <AppointmentBook v-if="master && page === 'appointments'" @order="openAppointmentOrder" />
+      <AppointmentBook v-if="master && page === 'appointments'" ref="appointmentBook" @order="openAppointmentOrder" />
       <WorkshopStatistics v-if="master && (page === 'statistics' || statisticsVisited)" v-show="page === 'statistics'" :active="page === 'statistics'" @order="openOrder" @appointments="page = 'appointments'" />
       <ServiceCatalogue v-if="master && page === 'services'" />
-      <CustomerMailSettings v-if="master && (page === 'settings' || page === 'library' || settingsVisited)" v-show="page === 'settings' || page === 'library'" />
+      <KeepAlive v-if="master">
+        <CompanySettings v-if="page === 'settings' && settingsTab === 'company'" />
+        <AccessSettings v-else-if="page === 'settings' && settingsTab === 'access'" :admin="settings.admin" />
+        <MailSettings v-else-if="page === 'settings' && settingsTab === 'mail'" :admin="settings.admin" />
+        <CalendarSettings v-else-if="page === 'settings' && settingsTab === 'calendar'" :admin="settings.admin" />
+        <LoanerStock v-else-if="page === 'library' && libraryTab === 'loaners'" />
+        <CustomerMailSettings v-else-if="page === 'library' && libraryTab === 'messages'" />
+        <StakisImport v-else-if="page === 'library' && libraryTab === 'import'" @imported="refresh" />
+      </KeepAlive>
       <PriceCalculator v-if="master && (page === 'pricing' || pricingVisited)" v-show="page === 'pricing'" />
       <template v-if="page === 'dashboard'">
-        <p v-if="failedNotifications.length" role="status" class="wm-error">
-          {{ t('Benachrichtigungen konnten nicht zugestellt werden.') }}
-          <NcButton @click="page = 'settings'">{{ t('Zustellungen prüfen') }}</NcButton>
-        </p>
+        <details v-if="failedNotifications.length" class="wm-card wm-help">
+          <summary class="wm-error">{{ t('Fehlgeschlagene Benachrichtigungen') }}</summary>
+          <p>{{ t('Nach Behebung der Ursache können Sie den Versand erneut anstoßen.') }}</p>
+          <article v-for="item in failedNotifications" :key="item.id" class="wm-log">
+            <strong>{{ item.recipient }}</strong>
+            <p>{{ stamp(item.created_at) }} · {{ t('Zustellversuche: {count}', { count: item.attempts }) }}</p>
+            <NcButton :disabled="busy" @click="retryNotification(item)">{{ t('Erneut zustellen') }}</NcButton>
+          </article>
+          <NcButton v-if="notificationsMore" :disabled="busy" @click="moreNotifications">{{ t('Weitere laden') }}</NcButton>
+        </details>
         <div class="wm-stats">
           <button @click="page = 'defects'">
             <span>{{ newDefects.length }}</span>{{ t('Neue Mängel') }}
@@ -685,20 +738,6 @@ async function erase() {
               <option v-for="e in employees" :key="e.id" :value="e.id">{{ e.name }}</option>
             </select></label>
         </div>
-        <nav class="wm-tabs" :aria-label="t('Auftragsstatus')">
-          <NcButton v-if="master" :aria-pressed="status === ''" @click="status = ''">
-            {{ t('Alle') }}
-</NcButton><NcButton
-            v-for="s in master
-              ? ['draft', 'open', 'active', 'paused', 'review', 'completed', 'cancelled']
-              : ['open', 'active', 'paused', 'review']"
-            :key="s"
-            :aria-pressed="status === s"
-            @click="status = s"
-          >
-            {{ statusText(s) }}
-          </NcButton>
-        </nav>
         <div class="wm-grid">
           <button
             v-for="o in visibleOrders"
@@ -708,7 +747,10 @@ async function erase() {
             @click="openOrder(o.id)"
           >
             <div>
-              <span class="wm-badge" :data-status="o.status">{{ statusText(o.status) }}</span><small>{{ orderNumber(o.id) }}</small>
+              <span>
+                <span class="wm-badge" :data-status="o.status">{{ statusText(o.status) }}</span>
+                <span v-if="o.priority === 'urgent'" class="wm-badge" data-status="urgent">{{ t('Dringend') }}</span>
+              </span><small>{{ orderNumber(o.id) }}</small>
             </div>
             <h2>{{ o.title }}</h2>
             <EmployeePlan :order="o" :employees="employees" />
@@ -734,21 +776,17 @@ async function erase() {
       </template>
       <template v-if="page === 'vehicles'">
         <div class="wm-toolbar">
+          <label>{{ t('Firma oder Privatperson') }}<select v-model="ownerFilter"><option value="">{{ t('Alle Kontakte') }}</option><option v-for="c in owners" :key="c.id" :value="c.id">{{ c.name }}</option></select></label>
           <label>{{ t('Fahrzeug suchen')
             }}<input
               v-model="search"
               type="search"
               :placeholder="t('Kennzeichen, FIN, Nummer oder Kunde')"
-/></label><label>{{ t('Fahrzeugart')
-            }}<select v-model="fleetFilter">
-              <option value="">{{ t('Alle') }}</option>
-              <option value="fleet">{{ t('Eigene Flotte') }}</option>
-              <option value="customer">{{ t('Kundenfahrzeuge') }}</option>
-            </select></label><NcButton @click="edit('vehicles')">+ {{ t('Fahrzeug hinzufügen') }}</NcButton>
+/></label><NcButton @click="editor = { kind: 'vehicles', customerId: ownerFilter || undefined }">+ {{ t('Fahrzeug hinzufügen') }}</NcButton>
         </div>
         <div class="wm-grid">
           <button
-            v-for="v in shownVehicles"
+            v-for="v in vehicles"
             :key="v.id"
             class="wm-order-card"
             @click="selectedVehicle = v"
@@ -756,7 +794,7 @@ async function erase() {
             <span class="wm-plate">{{ v.plate || v.number }}</span>
             <h2>{{ [v.make, v.model].join(' ') }}</h2>
             <p>
-              {{ v.kind === 'fleet' ? t('Eigene Flotte') : t('Kundenfahrzeug') }}
+              {{ ownerNames.get(v.customer_id ?? '') || t('Kontakt noch nicht zugeordnet') }}
               {{ v.archived ? ' · ' + t('Archiviert') : '' }}
             </p>
             <footer>
@@ -764,7 +802,7 @@ async function erase() {
             </footer>
           </button>
         </div>
-        <p v-if="!shownVehicles.length" class="wm-empty">
+        <p v-if="!vehicles.length" class="wm-empty">
           {{ t('Noch keine passenden Fahrzeuge.') }}
         </p>
       </template>
@@ -783,9 +821,9 @@ async function erase() {
       <template v-if="page === 'parts'">
         <section class="wm-card">
           <article v-for="p in parts" :key="p.id" class="wm-log">
-            <strong>{{ p.quantity }} × {{ p.title }}</strong><span class="wm-badge">{{ statusText(p.status) }}</span>
+            <strong>{{ p.quantity }} × {{ p.title }}</strong><span class="wm-badge" :data-status="p.status">{{ statusText(p.status) }}</span>
             <p>{{ p.part_number }} · {{ p.note }}</p>
-            <NcButton @click="openOrder(p.order_id)">
+            <NcButton @click="openOrder(p.order_id, 'parts')">
               {{ t('Auftrag und Teileanforderung öffnen') }}
             </NcButton>
           </article>
@@ -798,9 +836,7 @@ async function erase() {
         </div>
         <section class="wm-card">
           <article v-for="d in deadlines" :key="d.id" class="wm-log">
-            <span class="wm-badge" :data-status="deadlineState(d, vehicleById(d.vehicle_id))">{{
-              statusText(d.status)
-            }}</span><strong>{{ d.title }}</strong>
+            <DeadlineBadge :deadline="d" :vehicle="vehicleById(d.vehicle_id)" /><strong>{{ d.title }}</strong>
             <p>
               {{ vehicleLabel(vehicleById(d.vehicle_id)) }} · {{ date(d.due_date) }}
               <span v-if="d.due_km !== null"> / {{ d.due_km }} km</span>
@@ -816,17 +852,9 @@ async function erase() {
           <p v-if="!deadlines.length">{{ t('Noch keine Termine oder Fristen.') }}</p>
         </section>
       </template>
-      <template v-if="page === 'library'">
-        <CompanySettings />
-        <StakisImport v-if="master && library === 'customers'" @imported="load()" />
+      <template v-if="page === 'library' && library">
         <div class="wm-toolbar">
-          <label>{{ t('Bereich')
-            }}<select v-model="library">
-              <option value="templates">{{ t('Auftragsvorlagen') }}</option>
-              <option value="snippets">{{ t('Textbausteine') }}</option>
-              <option value="customers">{{ t('Kunden / Firmen') }}</option>
-              <option value="employees">{{ t('Mitarbeiter') }}</option>
-            </select></label><label>{{ t('Suche') }}<input v-model="search" type="search" /></label><NcButton variant="primary" @click="edit(library)">
+          <label>{{ t('Suche') }}<input v-model="search" type="search" /></label><NcButton variant="primary" @click="library && edit(library)">
             + {{ t('Eintrag anlegen') }}
           </NcButton>
         </div>
@@ -835,69 +863,33 @@ async function erase() {
             <strong>{{ rowTitle(r) }}</strong><span v-if="'archived' in r && r.archived" class="wm-badge">{{ t('Archiviert') }}</span><span v-if="'favorite' in r && r.favorite"> ★</span>
             <p v-if="'description' in r">{{ r.description }}</p>
             <p v-if="'text' in r">{{ r.text }}</p>
-            <NcButton @click="edit(library, r)">{{ t('Bearbeiten') }}</NcButton>
+            <div v-if="library === 'customers'" class="wm-contact-actions">
+              <NcButton @click="showContactVehicles(r.id)">{{ t('Fahrzeuge anzeigen') }}</NcButton>
+              <NcButton v-if="'archived' in r && !r.archived" @click="editor = { kind: 'vehicles', customerId: r.id }">{{ t('Fahrzeug hinzufügen') }}</NcButton>
+              <NcButton @click="edit('customers', r)">{{ t('Bearbeiten') }}</NcButton>
+            </div>
+            <NcButton v-else @click="library && edit(library, r)">{{ t('Bearbeiten') }}</NcButton>
           </article>
           <p v-if="!records.length">
-            {{ t('Hier können Sie Ihre Stammdaten und Schnellvorlagen pflegen.') }}
+            {{ t('Keine passenden Einträge.') }}
           </p>
         </section>
       </template>
       <template v-if="page === 'settings'">
-        <MailSettings :admin="settings.admin" />
-        <CalendarSettings :admin="settings.admin" />
-        <section class="wm-card">
-          <h2>{{ t('Fehlgeschlagene Benachrichtigungen') }}</h2>
-          <p>
-            {{
-              t(
-                'Nach Behebung der Ursache können Sie die Zustellung erneut vormerken. Die eigentlichen Aufträge und Meldungen bleiben erhalten.',
-              )
-            }}
-          </p>
-          <article v-for="item in failedNotifications" :key="item.id" class="wm-log">
-            <strong>{{ item.recipient }}</strong>
-            <p>
-              {{ stamp(item.created_at) }} ·
-              {{ t('Zustellversuche: {count}', { count: item.attempts }) }}
-            </p>
-            <NcButton :disabled="busy" @click="retryNotification(item)">
-{{
-              t('Erneut zustellen')
-            }}
-</NcButton>
-          </article>
-          <p v-if="!failedNotifications.length">{{ t('Keine fehlgeschlagenen Zustellungen.') }}</p>
-          <NcButton v-if="notificationsMore" :disabled="busy" @click="moreNotifications">
-{{
-            t('Weitere laden')
-          }}
-</NcButton>
-        </section>
-        <AccessSettings :admin="settings.admin" />
-        <section class="wm-card">
+        <section v-if="settingsTab === 'export'" class="wm-card">
           <h2>{{ t('Daten exportieren') }}</h2>
           <div class="wm-chips">
             <NcButton
-              v-for="kind in [
-                'customers',
-                'vehicles',
-                'orders',
-                'intervals',
-                'parts',
-                'defects',
-                'deadlines',
-                'mileage',
-                'audit',
-              ] as Table[]"
+              v-for="[kind, label] in exportKinds"
               :key="kind"
               :disabled="busy"
               @click="exportCsv(kind)"
             >
-              {{ kind }} CSV
+              {{ label }} (CSV)
             </NcButton>
           </div>
         </section>
-        <section v-if="settings.admin" class="wm-card wm-form">
+        <section v-if="settings.admin && settingsTab === 'privacy'" class="wm-card wm-form">
           <h2>{{ t('Datenschutz und Löschung') }}</h2>
           <p>
             {{
@@ -911,13 +903,13 @@ async function erase() {
               <option value="customers">{{ t('Archivierter Kunde') }}</option>
               <option value="employees">{{ t('Archivierter Mitarbeiter') }}</option>
               <option value="defects">{{ t('Name eines Meldenden') }}</option>
-            </select></label><label>{{ t('Datensatz-ID aus Export') }}<input v-model="privacyId" /></label><NcButton :disabled="busy || !privacyId" @click="anonymize">
+            </select></label><label>{{ t('Datensatz-ID aus Export') }}<input v-model="privacyId" /></label><NcButton variant="error" :disabled="busy || !privacyId" @click="anonymize">
             {{ t('Anonymisieren') }}
           </NcButton>
           <hr />
           <label>{{ t('Archiviertes Fahrzeug endgültig löschen – Fahrzeug-ID')
             }}<input v-model="eraseId" /></label><label>{{ t('Zur Bestätigung dieselbe Fahrzeug-ID erneut eingeben')
-            }}<input v-model="eraseConfirmation" /></label><NcButton :disabled="busy || !eraseId || eraseId !== eraseConfirmation" @click="erase">
+            }}<input v-model="eraseConfirmation" /></label><NcButton variant="error" :disabled="busy || !eraseId || eraseId !== eraseConfirmation" @click="erase">
             {{ t('Fahrzeug und zugehörige Daten endgültig löschen') }}
           </NcButton>
         </section>
@@ -944,6 +936,7 @@ async function erase() {
       :key="selectedOrder.id"
       :close-label="selectedVehicle ? t('Zurück zur Fahrzeugakte') : undefined"
       :order="selectedOrder"
+      :initial-section="orderStart"
       :vehicle="vehicleById(selectedOrder.vehicle_id)"
       :master="master"
       :employees="employees"
@@ -953,11 +946,12 @@ async function erase() {
     <VehicleDetail
       v-if="selectedVehicle"
       :vehicle="selectedVehicle"
+      :initial-tab="page === 'vehicles' ? 'overview' : 'deadlines'"
       :active="!selectedOrder && !selectedDefect && !editor && !composer"
       @close="selectedVehicle = null"
       @edit="edit('vehicles', $event)"
-      @create="create(selectedVehicle ?? undefined)"
-      @order="selectVehicleOrder"
+      @create="startAppointment(selectedVehicle ?? undefined)"
+      @order="selectOrder"
       @defect="openDefect"
       @deadline="edit('deadlines', undefined, selectedVehicle?.id)"
       @changed="load()"
@@ -978,6 +972,7 @@ async function erase() {
       :kind="editor.kind"
       :row="editor.row"
       :vehicle-id="editor.vehicleId"
+      :customer-id="editor.customerId"
       @close="editor = null"
       @saved="entitySaved"
     />

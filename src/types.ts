@@ -26,6 +26,7 @@ export interface Base {
   updated_at: number
 }
 export interface Customer extends Base {
+  contact_type?: 'company' | 'own_company' | 'private' | null
   deadline_emails?: boolean
   address?: string | null
   stakis_customer_number?: string | null
@@ -37,6 +38,7 @@ export interface Customer extends Base {
   archived: boolean
 }
 export interface Vehicle extends Base {
+  driver_opt_in?: boolean | null
   customer_id: string | null
   kind: 'fleet' | 'customer'
   vehicle_class?: 'car' | 'van'
@@ -74,6 +76,7 @@ export interface Snippet extends Base {
 export type OrderStatus =
   'draft' | 'open' | 'active' | 'paused' | 'review' | 'completed' | 'cancelled'
 export interface Order extends Base {
+  loaner_requested?: boolean
 
   planned_employee_id?: string | null
   service_lines?: ServiceLine[]
@@ -289,6 +292,8 @@ export interface PriceGroup {
 export interface Allocation { date: string; minutes: number }
 export interface CapacityLimit { minutes: number; max_vehicles: number | null; closed: boolean }
 export interface CapacityDay extends CapacityLimit {
+  loaner_peak?: number
+  loaner_count?: number
   date: string
   used: number
   free: number
@@ -311,6 +316,7 @@ export interface ReceptionChecklist {
   callback_note: string
 }
 export interface Appointment extends Base {
+  loaner_requested?: boolean
   checklist?: ReceptionChecklist | null
   vehicle_id: string
   title: string

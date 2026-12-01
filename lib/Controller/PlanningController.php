@@ -65,6 +65,14 @@ final class PlanningController extends Controller {
 		return $this->respond(fn () => $this->book->convert($id, $version));
 	}
 	#[NoAdminRequired]
+	public function loanerStock(): JSONResponse {
+		return $this->respond(fn () => $this->book->loanerStock());
+	}
+	#[NoAdminRequired]
+	public function loanerAvailability(string $arrival, ?string $pickup = null, ?string $id = null): JSONResponse {
+		return $this->respond(fn () => $this->book->loanerAvailability($arrival, $pickup, $id));
+	}
+	#[NoAdminRequired]
 	public function capacity(array $data): JSONResponse {
 		return $this->respond(fn () => $this->book->capacity($data));
 	}

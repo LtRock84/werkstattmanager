@@ -24,6 +24,6 @@ async function save() {
     <label>{{ t('Firmenlogo (PNG, JPEG oder WebP, maximal 2 MB)') }}<input ref="input" type="file" accept="image/png,image/jpeg,image/webp" :disabled="busy" @change="choose" /></label>
     <label v-if="companyProfile.logo"><input v-model="remove" type="checkbox" :disabled="busy" />{{ t('Vorhandenes Logo entfernen') }}</label>
     <p v-if="error" role="alert" class="wm-error">{{ error }}</p><p v-if="notice" role="status">{{ notice }}</p>
-    <NcButton :disabled="busy" type="submit">{{ t('Firmenprofil speichern') }}</NcButton>
+    <NcButton variant="primary" :disabled="busy" type="submit">{{ t('Firmenprofil speichern') }}</NcButton>
   </form>
 </template>

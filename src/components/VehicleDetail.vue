@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, computed } from 'vue'
+import DeadlineBadge from './DeadlineBadge.vue'
+import SectionNav from './SectionNav.vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import QRCode from 'qrcode'
 import Modal from './Modal.vue'
@@ -7,7 +9,7 @@ import { auditEntry } from '../audit'
 import { all, get, post, url, upload, message } from '../api'
 import { t, vehicleLabel, stamp, date, statusText, orderNumber } from '../format'
 import type { Vehicle, Order, Defect, Deadline, Attachment, Audit, Mileage } from '../types'
-const props = withDefaults(defineProps<{ vehicle: Vehicle; active?: boolean }>(), { active: true })
+const props = withDefaults(defineProps<{ vehicle: Vehicle; active?: boolean; initialTab?: 'overview' | 'deadlines' }>(), { active: true, initialTab: 'overview' })
 const emit = defineEmits<{
   close: []
   edit: [Vehicle]
@@ -18,7 +20,7 @@ const emit = defineEmits<{
   changed: []
 }>()
 const v = ref(props.vehicle),
-  tab = ref('overview'),
+  tab = ref<string>(props.initialTab),
   orders = ref<Order[]>([]),
   defects = ref<Defect[]>([]),
   deadlines = ref<Deadline[]>([]),
@@ -30,6 +32,7 @@ const km = ref<number | null>(props.vehicle.mileage),
   qr = ref(''),
   link = ref(''),
   linkActive = ref<boolean | null>(null),
+  driverAvailable = ref(true),
   busy = ref(false),
   error = ref(''),
   notice = ref('')
@@ -87,16 +90,21 @@ async function showLink(token?: string | null) {
   link.value = token ? location.origin + url('/fahrer') + '#' + token : ''
   qr.value = link.value ? await QRCode.toDataURL(link.value, { width: 360, margin: 2 }) : ''
 }
-watch(tab, async current => {
-  if (current !== 'driver' || v.value.kind !== 'fleet' || v.value.archived) return
-  busy.value = true
-  error.value = ''
+watch(() => [tab.value, props.active, v.value.id, v.value.version], async (_, __, cleanup) => {
+  if (tab.value !== 'driver' || props.active === false) return
+  let current = true
+  cleanup(() => { current = false })
+  linkActive.value = null; link.value = ''; qr.value = ''; error.value = ''
+  driverAvailable.value = !v.value.archived
+  if (v.value.archived) return
   try {
-    const state = await get<{ active: boolean; token: string | null }>(`/api/v1/vehicles/${v.value.id}/driver-link`)
+    const state = await get<{ available?: boolean; active: boolean; token: string | null }>(`/api/v1/vehicles/${v.value.id}/driver-link`)
+    if (!current) return
+    driverAvailable.value = state.available !== false
     linkActive.value = state.active
     await showLink(state.token)
-  } catch (e) { error.value = message(e) } finally { busy.value = false }
-})
+  } catch (e) { if (current) error.value = message(e) }
+}, { immediate: true })
 async function createLink(revoke = false) {
   if (linkActive.value && !window.confirm(revoke ? t('Den Fahrerzugang wirklich widerrufen?') : t('Der bisherige Fahrer-QR-Code wird ungültig. Neuen Code erzeugen?'))) return
   busy.value = true
@@ -169,34 +177,24 @@ const tabs = [
 ]
 </script>
 <template>
-  <Modal :title="vehicleLabel(v)" :active="active" @close="!busy && emit('close')">
+  <Modal :section-key="tab" :title="vehicleLabel(v)" :active="active" @close="!busy && emit('close')">
     <template #navigation>
       <div class="wm-actions wm-no-print wm-vehicle-actions">
         <NcButton variant="primary" :disabled="v.archived" @click="emit('create')">
 {{
-          t('Neuer Auftrag')
+          t('Werkstatttermin anlegen')
         }}
 </NcButton>
         <NcButton @click="emit('edit', v)">{{ t('Stammdaten bearbeiten') }}</NcButton>
       </div>
-      <nav class="wm-tabs wm-no-print" :aria-label="t('Fahrzeugakte')">
-        <NcButton
-          v-for="[key, label] in tabs"
-          :key="key"
-          :aria-pressed="tab === key"
-          :variant="tab === key ? 'primary' : 'secondary'"
-          @click="tab = key"
-        >
-          {{ label }}
-        </NcButton>
-      </nav>
+      <SectionNav v-model="tab" :options="tabs" :label="t('Fahrzeugakte')" />
     </template>
     <div class="wm-form">
       <section v-if="tab === 'overview'">
         <p class="wm-guide wm-no-print">
           {{
             t(
-              'Hier gehört alles zu diesem Fahrzeug zusammen. „Neuer Auftrag“ übernimmt das Fahrzeug automatisch. Über die Leiste oben wechseln Sie jederzeit zwischen Fahrzeugdaten, Historie, Aufträgen und weiteren Bereichen.',
+              'Hier gehört alles zu diesem Fahrzeug zusammen. „Werkstatttermin anlegen“ übernimmt das Fahrzeug automatisch. Über die Leiste oben wechseln Sie jederzeit zwischen Fahrzeugdaten, Historie, Aufträgen und weiteren Bereichen.',
             )
           }}
         </p>
@@ -224,14 +222,14 @@ const tabs = [
         </fieldset>
       <section v-if="tab === 'orders'">
         <article v-for="o in orders" :key="o.id" class="wm-log">
-          <NcButton @click="emit('order', o)">{{ orderNumber(o.id) }} · {{ o.title }}</NcButton><span class="wm-badge">{{ statusText(o.status) }}</span>
+          <NcButton @click="emit('order', o)">{{ orderNumber(o.id) }} · {{ o.title }}</NcButton><span class="wm-badge" :data-status="o.status">{{ statusText(o.status) }}</span>
         </article>
         <p v-if="!orders.length">{{ t('Noch keine Aufträge.') }}</p>
       </section>
       <section v-if="tab === 'defects'">
         <article v-for="d in defects" :key="d.id" class="wm-log">
           <p>{{ d.description }}</p>
-          <span class="wm-badge">{{ statusText(d.status) }}</span><NcButton @click="emit('defect', d)">{{ t('Prüfen / bearbeiten') }}</NcButton>
+          <span class="wm-badge" :data-status="d.status">{{ statusText(d.status) }}</span><NcButton @click="emit('defect', d)">{{ t('Prüfen / bearbeiten') }}</NcButton>
         </article>
         <p v-if="!defects.length">{{ t('Keine Mängelmeldungen.') }}</p>
       </section>
@@ -242,7 +240,7 @@ const tabs = [
           <p>
             {{ date(d.due_date) }} <span v-if="d.due_km !== null"> · {{ d.due_km }} km</span>
           </p>
-          <span class="wm-badge">{{ statusText(d.status) }}</span><NcButton v-if="d.status === 'open'" :disabled="busy" @click="complete(d)">
+          <DeadlineBadge :deadline="d" :vehicle="v" /><NcButton v-if="d.status === 'open'" :disabled="busy" @click="complete(d)">
             {{ t('Mit obigen Erledigungsdaten abschließen') }}
           </NcButton>
         </article>
@@ -266,7 +264,7 @@ const tabs = [
         </div>
       </section>
       <section v-if="tab === 'driver'" class="wm-qr">
-        <template v-if="v.kind === 'fleet' && !v.archived">
+        <template v-if="driverAvailable && !v.archived">
           <p class="wm-no-print">
             {{
               t(
@@ -298,7 +296,7 @@ const tabs = [
             </NcButton>
           </template>
         </template>
-        <p v-else>{{ t('Fahrerlinks sind für aktive Flottenfahrzeuge verfügbar.') }}</p>
+        <p v-else>{{ t('Für dieses Fahrzeug ist der Fahrerzugang ausgeschaltet. Die Freigabe lässt sich in den Fahrzeugstammdaten prüfen.') }}</p>
       </section>
       <section v-if="tab === 'history'">
         <h3>{{ t('Kilometerhistorie') }}</h3>

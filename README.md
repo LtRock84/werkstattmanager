@@ -10,7 +10,7 @@ Zertifikat ausgestellt: [Nextcloud-PR #1345](https://github.com/nextcloud/app-ce
 oder Spendenbescheinigung. Die App bleibt kostenlos nutzbar.
 
 Version 0.5.2 für eine Werkstattorganisation. Fahrzeugakten für Kunden
-und eigene Flotte, schnelle Aufträge, Tablet-Zeiterfassung, Teileanforderungen und
+und Firmenfahrzeuge, schnelle Aufträge, Tablet-Zeiterfassung, Teileanforderungen und
 externe Mängelmeldungen, Terminbuch, Leistungskatalog, Preiskalkulation,
 Umsatz-/Arbeitszeitauswertung und anpassbare Kundennachrichten mit Fristenerinnerungen. Vor dem Produktivbetrieb müssen Rollen, Sicherungen, Hintergrundjobs und optionale Integrationen eingerichtet und die eigenen Geräte und Abläufe in einem Pilotbetrieb geprüft werden.
 Verbindliche Prüfergebnisse und offene Punkte: [Prüfbericht](docs/test-report.md).
@@ -47,10 +47,12 @@ Große Bedienelemente für offene Aufträge, Mitarbeiter-Vorplanung und Zeiterfa
 
 ## Bedienung
 
-- **Meister:** Fahrzeug öffnen → „Neuer Auftrag“ → Vorlage → „Freigeben“.
+- **Meister:** „Werkstatttermin anlegen“ → Fahrzeug und Arbeiten wählen → Termin bestätigen. Im Termin kann der Meister den Arbeitsauftrag erstellen.
   Fünf editierbare Startvorlagen werden installiert. Ihre Zeiten sind Vorschläge,
   keine Herstellervorgaben. Textbausteine ergänzen Arbeitsschritte; Dauer, geplanter
   Beginn und Fertigstellung bleiben unabhängig und optional.
+- **Fahrzeughalter:** Unter **Stammdaten & Vorlagen → Kunden / Firmen** die Privatperson, Firma oder eigene Firma anlegen. Über **Fahrzeug hinzufügen** ist der Halter vorausgewählt. **Fahrzeuge anzeigen** öffnet alle zugeordneten Fahrzeuge. Eigene Firmen zählen mit neuen Arbeiten als Eigenarbeit.
+- **Fahrer-QR:** In der Fahrzeugakte unter **Fahrer-QR** einen Code ausgeben oder widerrufen. Für Firmenfahrzeuge ist diese Funktion freigegeben. Bei privaten Fahrzeugen den Fahrerzugang zuerst in den Fahrzeugstammdaten aktivieren.
 - **Terminannahme:** Vom Administrator freigegebene Assistenzkräfte können Termine
   vereinbaren, ändern und absagen sowie vorhandene Kunden/Fahrzeuge auswählen.
   Werkstattverwaltung und Kalkulation bleiben den Meistern vorbehalten.
@@ -73,11 +75,12 @@ Die Meister-Navigation enthält **Terminbuch**, **Leistungskatalog** und **Preis
 295 unterschiedliche Leistungen sind ohne Import vorhanden. Suche, Kategorien und
 Favoriten helfen bei der Auswahl; die acht häufigsten Leistungen stehen zuerst.
 Mengen und Zeiten werden addiert. Dieselbe Auswahl
-steht bei „Neuer Auftrag“ zur Verfügung. Fehlende Zeitvorgaben selbst ergänzen.
+steht bei der Auftragserstellung aus einer Mängelmeldung zur Verfügung. Fehlende Zeitvorgaben selbst ergänzen.
 
-Im Terminbuch: Fahrzeug wählen, Leistungen ergänzen, Ankunft/Arbeitsbeginn/Abholung
-festlegen und mit „Termin speichern & bestätigen“ bestätigen. Ein Wochenkalender
-im Formular zeigt bestehende Termine, Wochentage und freie Stunden.
+Unter „Werkstatttermin anlegen“ nach Kunde oder Fahrzeug suchen oder zuerst einen Tag
+wählen. Der Dialog führt durch Fahrzeug, Arbeiten, Termin und abschließende Prüfung.
+Im Kalender stehen Tag, Woche und Monat zur Auswahl. Die Stunden unter dem Datum
+zeigen die freie Arbeitszeit. „Termin speichern & bestätigen“ schließt die Buchung ab.
 Entwürfe belegen keine Kapazität. Tagesbudget und einzelne
 Schließtage werden im Terminbuch eingestellt. Überbuchungen verlangen eine Begründung.
 „Arbeitsauftrag erstellen“ erzeugt einen verknüpften Entwurf, den der Meister ausdrücklich
@@ -103,32 +106,31 @@ für deren Hintergrundjob muss System-Cron korrekt laufen.
 [Einrichtung und Fehlerbehandlung](docs/operations.md#werkstattkalender-und-kundennachrichten).
 Optional lässt sich ein ausdrücklich ausgewähltes eigenes Konto aus Nextcloud Mail
 als gemeinsame Werkstattadresse verwenden; die Zugangsdaten verbleiben dort.
-Firmenname und Logo werden in den Stammdaten gepflegt und erscheinen auch im
+Firmenname und Logo werden unter **Einstellungen → Firma und Logo** gepflegt und erscheinen auch im
 öffentlichen Fahrerformular.
 
 ## Umsatz und Werkstattauswertung
 
-Meister öffnen **Auswertung** in der Seitenleiste. Zeitraum auswählen und unter
+Meister öffnen **Auswertung** in der Seitenleiste. Zeitraum auswählen und im Reiter **Auftragsbeträge** über
 **Beträge erfassen** den geplanten Netto-Gesamtwert beziehungsweise nach Abnahme den
 abgerechneten Istbetrag mit Umsatzdatum eintragen. Fehlende Werte werden angezeigt.
 Monatsumsätze, Tagesauslastung, Mitarbeiterzeiten und Soll-/Ist-Abweichungen helfen bei
-der Planung; eigene Flottenarbeit ist getrennt. Die Auswertung ersetzt keine Buchhaltung
+der Planung; Eigenarbeit ist getrennt. Die Auswertung ersetzt keine Buchhaltung
 und verwendet keine fremden Vergleichspreise als eigene Umsätze.
 
 ## Kundennachrichten und Fahrzeugfristen
 
-Unter **Einstellungen → Kundennachrichten und Fristenerinnerungen** bearbeiten Meister
+Unter **Stammdaten & Vorlagen → Kundennachrichten** bearbeiten Meister
 zehn fertige Textvorlagen: Bestätigung, Änderung, Absage, aufgehobene Abholzeit,
 Terminerinnerung, Abholbereit, zwei Abholcode-Nachrichten und Fristenerinnerung. Platzhalter setzen Kundenname,
 Fahrzeugkennung, Termin, Abholung, Leistung, Frist und Werkstatt ein. Nachrichten
 sind reine Texte. Vorlagen gelten für noch nicht versendete Nachrichten;
 Versionsschutz verhindert das Überschreiben fremder Änderungen.
 
-Im Kundentermin eine Kundenadresse hinterlegen. Wenn der Meister den Termin auf
+Im Werkstatttermin eine Kundenadresse hinterlegen. Wenn der Meister den Termin auf
 **Abholbereit** setzt und speichert, wird die Nachricht automatisch vorgemerkt.
 Pro Termin und Adresse wird sie einmal versendet. Auftrag fertigmelden oder
-abnehmen sendet allein keine Abholnachricht. Eigene Flottenfahrzeuge bekommen
-keine Kunden-Fertigmeldung.
+abnehmen sendet allein keine Abholnachricht. Die Abholnachricht setzt einen aktiven zugeordneten Empfängerkontakt, eine E-Mail-Adresse und die Freigabe am Termin voraus.
 
 Bestätigte Termine erhalten bereits vor der Auftragsanlage einen Abholcode. Terminbestätigung, aktivierte Terminerinnerung und Abholbereit-Nachricht enthalten denselben QR-Code; bei Auftragsübernahme bleibt er erhalten. Meister können ihn in der Auftragsansicht drucken oder erneut versenden. Wer den Code besitzt, kann die reduzierte Abholseite öffnen; bei Verlust lässt er sich ersetzen oder widerrufen. Die Mechaniker-Fertigmeldung allein gibt das Fahrzeug nicht zur Abholung frei.
 
@@ -142,7 +144,7 @@ sind bearbeitbare Schnellvorgaben, keine verbindlichen Intervalle für jedes Fah
 
 Standardmäßig wird 30 Tage vor der nächsten Fälligkeit erinnert: ungefähr elf
 Monate nach einer jährlichen Inspektion beziehungsweise 23 Monate nach einer
-zweijährlichen HU. Der Vorlauf ist in den Einstellungen von 1 bis 365 Tagen
+zweijährlichen HU. Der Vorlauf ist unter **Stammdaten & Vorlagen → Kundennachrichten** von 1 bis 365 Tagen
 anpassbar. Kilometerfristen werden bei erreichtem bestätigtem Stand erinnert;
 Fahrleistung wird nicht geschätzt. Nach Aktivierung werden auch überfällige offene
 Fristen einmal gemeldet. Nach bestätigter Erledigung entsteht die nächste Frist

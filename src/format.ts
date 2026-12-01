@@ -2,6 +2,8 @@ import { translate } from '@nextcloud/l10n'
 import type { Deadline, Vehicle, Interval } from './types'
 export const t = (text: string, vars?: Record<string, string | number>) =>
   translate('werkstattmanager', text, vars)
+const stageLabels: Record<string, string> = { planned: t('Bestätigt'), arrived: t('Fahrzeug eingetroffen'), parts_missing: t('Teile fehlen'), customer_question: t('Rückfrage beim Kunden'), ready: t('Abholbereit'), collected: t('Abgeholt'), no_show: t('Nicht erschienen') }
+export const appointmentStageText = (stage: string) => stageLabels[stage] ?? stage
 export const stamp = (value: number | string | null | undefined) =>
   value
     ? new Intl.DateTimeFormat('de-DE', {
@@ -41,8 +43,14 @@ export function deadlineState(
   const days = d.due_date ? (Date.parse(d.due_date) - Date.parse(today)) / 86400000 : Infinity
   return days <= Math.max(0, ...d.warning_days) ? 'soon' : 'later'
 }
+export function deadlineStatus(deadline: Deadline, vehicle?: Vehicle): string {
+  const state = deadlineState(deadline, vehicle)
+  return state === 'later' ? deadline.status : state
+}
 export function statusText(status: string): string {
   const labels: Record<string, string> = {
+    due: t('Fällig'),
+    soon: t('Bald fällig'),
     draft: t('Entwurf'),
     open: t('Offen'),
     active: t('In Arbeit'),

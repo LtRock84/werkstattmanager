@@ -6,11 +6,11 @@ Stand: 2026-11-02, Version 0.6.0. Gilt für den Prüfkandidaten, nicht als autom
 
 Bereits bei einem bestätigten Termin entsteht ein Abholcode. Die Terminbestätigung, eine aktivierte Terminerinnerung und die Abholbereit-Nachricht enthalten denselben Code als QR-Anhang. Bei Übernahme in einen Auftrag bleibt der Code erhalten. Ohne Kunden-E-Mail kann keine Nachricht versendet werden. In der Meisteransicht kann der Code zusätzlich gedruckt oder erneut verschickt werden. Die Mechaniker-Fertigmeldung allein genügt nicht für Abholbereitschaft.
 
-Unter **Stammdaten & Vorlagen → Kundennachrichten, Abholschein und Fristenerinnerungen** lässt sich die Vorlage **Abholschein (Druck)** auswählen. Überschrift und Text sind bearbeitbar; Platzhalter wie `{kundenname}`, `{fahrzeug}`, `{auftragsnummer}` und `{werkstatt}` werden beim nächsten Drucken ausgefüllt. Der QR-Code wird automatisch ergänzt. Gespeicherte eigene Nachrichtenvorlagen bleiben erhalten; die Vorlagen „Abholcode“ und „Abholbereit mit Abholcode“ steuern die zugehörigen E-Mails.
+Unter **Stammdaten & Vorlagen → Kundennachrichten** lässt sich die Vorlage **Abholschein (Druck)** auswählen. Überschrift und Text sind bearbeitbar; Platzhalter wie `{kundenname}`, `{fahrzeug}`, `{auftragsnummer}` und `{werkstatt}` werden beim nächsten Drucken ausgefüllt. Der QR-Code wird automatisch ergänzt. Gespeicherte eigene Nachrichtenvorlagen bleiben erhalten; die Vorlagen „Abholcode“ und „Abholbereit mit Abholcode“ steuern die zugehörigen E-Mails.
 
 Der Code ist wie ein übertragbarer Abholschein zu behandeln. Wer ihn besitzt, sieht Kundenname, Fahrzeugkennung und Abholstatus und kann ihn vorzeigen. Bei Verlust sofort **Neuen Code erstellen** oder **Code widerrufen** wählen. Nach bestätigter Abholung ist er ungültig. Betriebliche Identitäts-/Schlüsselübergaberegeln bleiben Sache der Werkstatt; die Seite ist keine technische Fahrzeugfreigabe.
 
-Der E-Mail-Versand benötigt System-Cron und die eingerichtete Werkstatt-E-Mailadresse. Vor produktiver Nutzung Versand, PNG-Anhang, Ausdruck, Smartphone-Scan, Widerruf und Abholung mit einer Testadresse prüfen. Die Vorlagen stehen unter Einstellungen → Kundennachrichten. Abholcode-Links nicht in Tickets oder Logs kopieren.
+Der E-Mail-Versand benötigt System-Cron und die eingerichtete Werkstatt-E-Mailadresse. Vor produktiver Nutzung Versand, PNG-Anhang, Ausdruck, Smartphone-Scan, Widerruf und Abholung mit einer Testadresse prüfen. Die Vorlagen stehen unter Stammdaten & Vorlagen → Kundennachrichten. Abholcode-Links nicht in Tickets oder Logs kopieren.
 
 ## Einrichtung und laufender Betrieb
 
@@ -30,8 +30,8 @@ Nach unklarer Antwort aktualisieren und den Zustand prüfen, bevor eine neue Akt
 System-Cron muss Nextcloud-Hintergrundjobs ausführen. Maintenance arbeitet in Batches
 von 100 und frühestens alle fünf Minuten. Zustellversuche verwenden Backoff und enden
 nach zehn Fehlschlägen. Dashboard-Einträge bleiben unabhängig davon verfügbar.
-Fehlgeschlagene Zustellungen werden im Meisterdashboard angezeigt. Unter Einstellungen
-kann der Meister sie seitenweise prüfen und einzeln erneut vormerken. Die App prüft die
+Bei fehlgeschlagenen Zustellungen erscheint in der Übersicht „Fehlgeschlagene Benachrichtigungen“.
+Der Meister kann den Hinweis aufklappen, weitere Einträge laden und den Versand einzeln erneut vormerken. Die App prüft die
 Empfängerrechte erneut und verwirft Zustellungen an ehemalige Meister. Wiederholungsversuche
 und die vorherige Versuchszahl werden im Änderungsprotokoll festgehalten. Bei wiederholtem
 Fehlschlag Nextcloud-Logs prüfen und die Ursache beheben. Die Zustellung erfolgt weiterhin
@@ -136,13 +136,13 @@ Upgrade von 0.2.0 über das vollständige Paket und reguläres `occ upgrade`: nu
 
 ## Zusätzliche Benutzer und Terminassistenz ab0.2.2
 
-Als Nextcloud-Administrator Werkstattmanager → Einstellungen → „Zugänge für Meister und Terminannahme“ öffnen. Rolle wählen, vorhandenen Benutzer suchen, hinzufügen, **Zugänge speichern** drücken. Mehrere Personen möglich; „Entfernen“ wird ebenfalls erst durch Speichern wirksam. Vollständiger Meisterzugang gibt dieselben Fachrechte wie dem Meister. Für Assistenz **Nur Terminannahme** wählen; diese öffnet dieselbe Appadresse und landet im Terminbuch. Assistenz benutzt vorhandene Kunden/Fahrzeuge; neue Stammdaten legt ein Meister an. Optional vorhandene Nextcloud-Gruppe als Terminannahmegruppe eintragen. Nextcloud-Administratoren und Mitglieder der Meistergruppe bleiben Meister, auch bei zusätzlicher eingeschränkter Zuordnung. Entzug erfolgt sofort bei Folgeanfragen; zum Wechsel der sichtbaren Ansicht Seite neu laden.
+Als Nextcloud-Administrator Werkstattmanager → Einstellungen → Zugänge öffnen. Rolle wählen, vorhandenen Benutzer suchen, hinzufügen, **Zugänge speichern** drücken. Mehrere Personen möglich; „Entfernen“ wird ebenfalls erst durch Speichern wirksam. Vollständiger Meisterzugang gibt dieselben Fachrechte wie dem Meister. Für Assistenz **Nur Terminannahme** wählen; diese öffnet dieselbe Appadresse und landet im Terminbuch. Assistenz benutzt vorhandene Kunden/Fahrzeuge; neue Stammdaten legt ein Meister an. Optional vorhandene Nextcloud-Gruppe als Terminannahmegruppe eintragen. Nextcloud-Administratoren und Mitglieder der Meistergruppe bleiben Meister, auch bei zusätzlicher eingeschränkter Zuordnung. Entzug erfolgt sofort bei Folgeanfragen; zum Wechsel der sichtbaren Ansicht Seite neu laden.
 
 Ranking wird ohne Datenaustausch automatisch aktualisiert. Bei mehr als100Altdatensätzen je Vorgangsart übernimmt Cron den verbleibenden Bestand; vor Abschluss können alte Vorgänge noch fehlen. Entwürfe zählen nicht. Kein Reset oder manuelles Hochzählen nötig. Beim Upgrade Datenbank, Konfiguration, Appcode und AppData gemeinsam sichern; neues Schema benötigt Wiederherstellung des vollständigen Backups für ein Downgrade. Produktive Einführung weiterhin erst nach Zielinstallations-/Geräte-/Betriebsabnahme.
 
 ## Firmenprofil / Werkstattadresse
 
-Unter Stammdaten Firmenname/Logo pflegen; beides ist im öffentlichen Fahrerformular sichtbar. Alte Logos nach24h durch Maintenancebereinigung, aktuellesLogo im AppData-Sicherungsbestand enthalten.
+Unter **Einstellungen → Firma und Logo** das Firmenprofil pflegen; beides ist im öffentlichen Fahrerformular sichtbar. Alte Logos nach24h durch Maintenancebereinigung, aktuellesLogo im AppData-Sicherungsbestand enthalten.
 
 Administrator richtet Werkstattkonto zuerst in Nextcloud Mail ein und wählt es unter Einstellungen → Werkstatt-E-Mailadresse ausdrücklich aus. Erlaubt damit gemeinsame Nutzung für Kundentermine und Cron-Erinnerungen, unabhängig vom angemeldeten Bearbeiter. Zugangsdaten bleiben inMail; ein aktiver, dauerhaft berechtigter Kontoinhaber erforderlich. DessenLöschung sperrt Versand biserneuter Auswahl. Keine heimlicheSMTP-Alternative. „An Mail übergeben“ ist keinZustellbeleg: Postausgang/Senden/Sentstatus imMailclient prüfen. Mailkonto muss IMAP undSMTP zuverlässig erreichen undgesendeteNachrichten verwalten können. UnklarerVersandausgang nur nachPrüfung wiederholen. Einstellungen/Sicherungen enthaltenKontobezug/Adresse, keineMailpasswörter; Mailclient eigenerDatenspeicher/Sicherung/Löschregeln.
 
@@ -150,7 +150,7 @@ Geprüfte öffentliche APIs: [Mailprovider NC35](https://docs.nextcloud.com/serv
 
 ## Umsatz- und Zeitauswertung ab 0.3.0
 
-Unter **Auswertung** wählen Meister den Zeitraum und Kunden-/Flottenfilter.
+Unter **Auswertung** wählen Meister den Zeitraum und Filter für Kundenfahrzeuge und Eigenarbeiten.
 Bei **Beträge erfassen** wird der vereinbarte Planwert bzw. nach Meisterabnahme
 der abgerechnete Istwert einschließlich Material und Fremdleistungen in Euro netto
 eingetragen. Das Umsatzdatum bestimmt den Zeitraum des Istwerts; eine Notiz begründet
@@ -180,18 +180,17 @@ betrieblichen Aufbewahrungs- und Zugriffsvorgaben wie die übrigen Werkstattakte
 
 ## Kundennachrichten und Fahrzeugfristen (0.4.0)
 
-Unter **Einstellungen → Kundennachrichten und Fristenerinnerungen** bearbeiten Meister
+Unter **Stammdaten & Vorlagen → Kundennachrichten** bearbeiten Meister
 sieben fertige Textvorlagen: Bestätigung, Änderung, Absage, aufgehobene Abholzeit,
 Terminerinnerung, Abholbereit und Fristenerinnerung. Platzhalter setzen Kundenname,
 Fahrzeugkennung, Termin, Abholung, Leistung, Frist und Werkstatt ein. Nachrichten
 sind reine Texte. Vorlagen gelten für noch nicht versendete Nachrichten;
 Versionsschutz verhindert das Überschreiben fremder Änderungen.
 
-Im Kundentermin eine Kundenadresse hinterlegen. Wenn der Meister den Termin auf
+Im Werkstatttermin eine Kundenadresse hinterlegen. Wenn der Meister den Termin auf
 **Abholbereit** setzt und speichert, wird die Nachricht automatisch vorgemerkt.
 Pro Termin und Adresse wird sie einmal versendet. Auftrag fertigmelden oder
-abnehmen sendet allein keine Abholnachricht. Eigene Flottenfahrzeuge bekommen
-keine Kunden-Fertigmeldung.
+abnehmen sendet allein keine Abholnachricht. Für diese Nachricht sind ein zugeordneter Kontakt, eine gültige Adresse und die gewählte Abholbenachrichtigung erforderlich.
 
 In **Stammdaten → Kunden / Firmen → Bearbeiten** lässt sich die automatische
 Fristenerinnerung aktivieren. Neue Kunden sind vorausgewählt; bestehende Kunden
@@ -203,7 +202,7 @@ sind bearbeitbare Schnellvorgaben, keine verbindlichen Intervalle für jedes Fah
 
 Standardmäßig wird 30 Tage vor der nächsten Fälligkeit erinnert: ungefähr elf
 Monate nach einer jährlichen Inspektion beziehungsweise 23 Monate nach einer
-zweijährlichen HU. Der Vorlauf ist in den Einstellungen von 1 bis 365 Tagen
+zweijährlichen HU. Der Vorlauf ist unter **Stammdaten & Vorlagen → Kundennachrichten** von 1 bis 365 Tagen
 anpassbar. Kilometerfristen werden bei erreichtem bestätigtem Stand erinnert;
 Fahrleistung wird nicht geschätzt. Nach Aktivierung werden auch überfällige offene
 Fristen einmal gemeldet. Nach bestätigter Erledigung entsteht die nächste Frist

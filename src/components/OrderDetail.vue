@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import QRCode from 'qrcode'
+import SectionNav from './SectionNav.vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import Modal from './Modal.vue'
 import EmployeePlan from './EmployeePlan.vue'
@@ -34,6 +35,7 @@ import type {
 } from '../types'
 const printReport = () => window.print()
 const props = defineProps<{
+  initialSection?: 'work' | 'parts'
   closeLabel?: string
   order: Order
   vehicle?: Vehicle
@@ -58,6 +60,7 @@ const employee = ref(''),
   notice = ref('')
 const overrideReason = ref('')
 const plannedEmployee = ref(props.order.planned_employee_id ?? '')
+const loaner = ref(props.order.loaner_requested ?? false)
 const scheduleStart = ref(localInput(props.order.planned_start ?? null)), scheduleEnd = ref(localInput(props.order.due_at ?? null)), scheduleMinutes = ref<number | null>(props.order.minutes ?? null), scheduleReason = ref('')
 const linkedAppointment = ref<Appointment | null>(null), editingAppointment = ref(false)
 const pickup = ref<PickupPassAdmin | null>(null)
@@ -75,7 +78,7 @@ const correcting = ref<Interval | null>(null),
   correctionReason = ref(''),
   changeReason = ref('')
 const { dirty, reset: resetDraft } = useDirtySnapshot(() => ({ note: note.value, steps: selectedSteps.value, reason: reason.value, resolved: resolved.value, override: overrideReason.value, part: partForm.value ? [partTitle.value, quantity.value, partNumber.value, partNote.value, partPriority.value, partFile.value?.name] : null, correction: correcting.value ? [correctionStart.value, correctionEnd.value, correctionReason.value] : null, changeReason: changeReason.value }))
-const planDirty = computed(() => plannedEmployee.value !== (current.value.planned_employee_id ?? '') || scheduleStart.value !== localInput(current.value.planned_start ?? null) || scheduleEnd.value !== localInput(current.value.due_at ?? null) || scheduleMinutes.value !== (current.value.minutes ?? null) || !!scheduleReason.value)
+const planDirty = computed(() => loaner.value !== (current.value.loaner_requested ?? false) || plannedEmployee.value !== (current.value.planned_employee_id ?? '') || scheduleStart.value !== localInput(current.value.planned_start ?? null) || scheduleEnd.value !== localInput(current.value.due_at ?? null) || scheduleMinutes.value !== (current.value.minutes ?? null) || !!scheduleReason.value)
 function close() { if (!busy.value && confirmDiscard(dirty.value || planDirty.value)) emit('close') }
 const running = computed(() => active.value.find((a) => a.order_id === current.value.id))
 const elapsed = computed(() => total(intervals.value))
@@ -203,8 +206,9 @@ async function saveSchedule() {
   busy.value = true; error.value = ''; notice.value = ''
   try {
     current.value = await command<Order>(`/api/v1/orders/${current.value.id}/reschedule`, {
-      version: current.value.version, minutes: scheduleMinutes.value || null, planned_start: iso(scheduleStart.value), due_at: iso(scheduleEnd.value), override_reason: scheduleReason.value,
+      version: current.value.version, loaner_requested: loaner.value, minutes: scheduleMinutes.value || null, planned_start: iso(scheduleStart.value), due_at: iso(scheduleEnd.value), override_reason: scheduleReason.value,
     })
+    loaner.value = current.value.loaner_requested ?? false
     scheduleStart.value = localInput(current.value.planned_start ?? null); scheduleEnd.value = localInput(current.value.due_at ?? null); scheduleReason.value = ''
     notice.value = t('Auftragsplanung gespeichert.'); emit('changed')
   } catch (e) { error.value = message(e) } finally { busy.value = false }
@@ -215,9 +219,10 @@ async function appointmentSaved(appointment: Appointment) {
   try {
     const updated = await all('orders', { id: current.value.id })
     if (updated[0]) current.value = updated[0]
+    loaner.value = current.value.loaner_requested ?? false
     scheduleStart.value = localInput(current.value.planned_start ?? null); scheduleEnd.value = localInput(current.value.due_at ?? null)
     scheduleMinutes.value = current.value.minutes ?? null
-    notice.value = t('Kundentermin gespeichert.'); emit('changed')
+    notice.value = t('Werkstatttermin gespeichert.'); emit('changed')
   } catch (e) { error.value = message(e) }
 }
 async function requestPart(pause: boolean) {
@@ -352,14 +357,23 @@ async function reload() {
     busy.value = false
   }
 }
+const section = ref<string>(props.initialSection ?? 'work')
+const sections = computed(() => [
+  ['work', t('Auftrag')], ['log', t('Arbeitsprotokoll')], ['parts', t('Teile')],
+  ['files', t('Anhänge')], ...(props.master && pickup.value ? [['pickup', t('Abholung')]] : []),
+])
 </script>
 <template>
-  <Modal :dirty="dirty || planDirty" :locked="busy" :close-label="closeLabel" :title="orderNumber(current.id) + ' · ' + current.title" @close="!busy && emit('close')">
+  <Modal :section-key="section" :dirty="dirty || planDirty" :locked="busy" :close-label="closeLabel" :title="orderNumber(current.id) + ' · ' + current.title" @close="!busy && emit('close')">
+    <p v-if="current.loaner_requested" class="wm-guide"><strong>{{ t('Kunde wünscht einen Ersatzwagen') }}</strong></p>
+    <template #navigation>
+      <SectionNav v-model="section" :options="sections" :label="t('Auftragsdetails')" />
+    </template>
     <div class="wm-form wm-printable">
       <label v-if="master && (error.includes('kapazität') || overrideReason)">{{ t('Begründung für Überbuchung') }}<input v-model="overrideReason" maxlength="2000" /></label>
       <p v-if="error" role="alert" class="wm-error">{{ error }}</p>
       <p v-if="notice" role="status" class="wm-success wm-no-print">{{ notice }}</p>
-      <div v-if="current.status === 'review'" class="wm-guide wm-no-print">
+      <div v-if="section === 'work' && current.status === 'review'" class="wm-guide wm-no-print">
         <strong>{{ t('Die Arbeit ist fertig gemeldet') }}</strong>
         <p>
           {{
@@ -377,10 +391,11 @@ async function reload() {
         <strong>{{ vehicleLabel(vehicle) }}</strong><span class="wm-badge" :data-status="current.status">{{
           statusText(current.status)
         }}</span>
+        <span v-if="current.priority === 'urgent'" class="wm-badge" data-status="urgent">{{ t('Dringend') }}</span>
       </div>
       <p class="wm-preserve">{{ current.description }}</p>
       <EmployeePlan :order="current" :employees="employees" />
-      <fieldset v-if="master && pickup" class="wm-no-print">
+      <fieldset v-if="master && pickup && section === 'pickup'" class="wm-no-print">
         <legend>{{ t('Abholcode') }}</legend>
         <p class="wm-muted">{{ t('Der QR-Code ist ein übertragbarer Abholschein. Senden oder drucken Sie ihn nur für die abholende Person. Er zeigt keine Auftrags-, Preis- oder Kontaktdaten.') }}</p>
         <div class="wm-pickup-admin">
@@ -403,10 +418,11 @@ async function reload() {
           <NcButton v-if="pickup.url" :disabled="busy" @click="pickupAction('revoke')">{{ t('Code widerrufen') }}</NcButton>
         </div>
       </fieldset>
+      <div class="wm-form" :class="{ 'wm-panel-inactive': section !== 'work' }">
       <fieldset v-if="master && linkedAppointment" class="wm-no-print">
-        <legend>{{ t('Verknüpfter Kundentermin') }}</legend>
+        <legend>{{ t('Verknüpfter Werkstatttermin') }}</legend>
         <p>{{ t('Änderungen an Ankunft, Arbeitsbeginn, Arbeitstagen oder Abholung aktualisieren auch die Auftragsplanung.') }}</p>
-        <NcButton :disabled="busy" @click="editingAppointment = true">{{ t('Kundentermin ändern') }}</NcButton>
+        <NcButton :disabled="busy" @click="editingAppointment = true">{{ t('Werkstatttermin ändern') }}</NcButton>
       </fieldset>
       <fieldset v-if="master && !linkedAppointment && ['draft', 'open', 'paused'].includes(current.status)" class="wm-no-print">
         <legend>{{ t('Mitarbeiter vorplanen') }}</legend>
@@ -432,13 +448,14 @@ async function reload() {
         </div>
       </div>
       <fieldset v-if="master && linkedAppointment" class="wm-no-print">
-        <legend>{{ t('Verknüpfter Kundentermin') }}</legend>
+        <legend>{{ t('Verknüpfter Werkstatttermin') }}</legend>
         <p>{{ t('Änderungen an Ankunft, Arbeitsbeginn, Arbeitstagen oder Abholung aktualisieren auch die Auftragsplanung.') }}</p>
-        <NcButton :disabled="busy" @click="editingAppointment = true">{{ t('Kundentermin ändern') }}</NcButton>
+        <NcButton :disabled="busy" @click="editingAppointment = true">{{ t('Werkstatttermin ändern') }}</NcButton>
       </fieldset>
       <fieldset v-if="master && !linkedAppointment && ['draft', 'open', 'paused'].includes(current.status)" class="wm-no-print">
         <legend>{{ t('Auftragstermin ändern') }}</legend>
-        <p class="wm-muted">{{ t('Für einen geplanten Beginn benötigt der Auftrag eine Sollzeit. Kundentermine ändern Sie im Terminbuch.') }}</p>
+        <p class="wm-muted">{{ t('Für einen geplanten Beginn benötigt der Auftrag eine Sollzeit. Werkstatttermine ändern Sie im Terminbuch.') }}</p>
+        <label class="wm-check"><input v-model="loaner" type="checkbox" />{{ t('Kunde wünscht einen Ersatzwagen') }}</label><p v-if="loaner" class="wm-muted">{{ t('Der Auftrag hält den Wunsch fest. Die Reservierung erfolgt beim Werkstatttermin im Terminbuch.') }}</p>
         <label>{{ t('Geplante Arbeitsdauer (Minuten)') }}<input v-model.number="scheduleMinutes" type="number" min="1" max="100000" /></label>
         <div class="wm-two"><label>{{ t('Geplanter Beginn') }}<input v-model="scheduleStart" type="datetime-local" /></label><label>{{ t('Fertig bis') }}<input v-model="scheduleEnd" type="datetime-local" :min="scheduleStart" /></label></div>
         <label v-if="error.includes('kapazität') || scheduleReason">{{ t('Begründung für Überbuchung') }}<input v-model="scheduleReason" maxlength="2000" /></label>
@@ -633,6 +650,8 @@ async function reload() {
           </div>
         </template>
       </div>
+      </div>
+      <div class="wm-form" :class="{ 'wm-panel-inactive': section !== 'log' }">
       <section>
         <h3>{{ t('Arbeitsprotokoll') }}</h3>
         <p>
@@ -667,11 +686,12 @@ async function reload() {
           {{ t('Korrektur speichern') }}
         </NcButton>
       </fieldset>
-      <section>
+      </div>
+      <section :class="{ 'wm-panel-inactive': section !== 'parts' }">
         <h3>{{ t('Teile') }}</h3>
         <article v-for="p in parts" :key="p.id" class="wm-log">
           <strong>{{ p.quantity }} × {{ p.title }}</strong> · {{ p.part_number }}
-          <span class="wm-badge">{{ statusText(p.status) }}</span>
+          <span class="wm-badge" :data-status="p.status">{{ statusText(p.status) }}</span>
           <p>{{ p.note }}</p>
           <div v-if="master" class="wm-actions wm-no-print">
             <NcButton
@@ -697,7 +717,7 @@ async function reload() {
         </article>
         <p v-if="!parts.length" class="wm-muted">{{ t('Keine Teileanforderungen.') }}</p>
       </section>
-      <section>
+      <section :class="{ 'wm-panel-inactive': section !== 'files' }">
         <h3>{{ t('Anhänge') }}</h3>
         <div class="wm-chips">
           <NcButton

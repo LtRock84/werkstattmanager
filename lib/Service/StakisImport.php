@@ -131,8 +131,8 @@ final class StakisImport {
 				}
 				$existing = $existingVehicles[$matchingIds[0]];
 				$existingVin = StakisCsv::vehicleKey($existing['vin'] ?? '');
-				if (count($matchingIds) !== 1 || $existing['archived'] || $existing['kind'] !== 'customer'
-					|| $existing['customer_id'] !== ($owners[$number] ?? null)
+				if (count($matchingIds) !== 1 || $existing['archived']
+					|| !isset($owners[$number]) || $existing['customer_id'] !== $owners[$number]
 					|| $plate !== StakisCsv::vehicleKey($existing['plate'])
 					|| ($vin !== '' && $existingVin !== '' && $vin !== $existingVin)) {
 					throw new Problem('vehicle_existing_conflict', 'Abweichender Treffer im Fahrzeugbestand.');

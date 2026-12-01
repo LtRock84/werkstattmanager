@@ -10,7 +10,9 @@ const props = defineProps<{ closeLabel?: string; kind: Editable; row?: Row; vehi
 const emit = defineEmits<{ close: []; saved: [Row] }>()
 type FormValue = string | number | boolean | null
 const form = ref<Record<string, FormValue>>({
-  kind: props.customerId ? 'customer' : 'fleet',
+  kind: 'customer',
+  contact_type: props.row ? '' : 'private',
+  driver_opt_in: null,
   customer_id: props.customerId ?? '',
   vehicle_class: 'car',
   position: 0,
@@ -84,7 +86,13 @@ const fields = computed<Field[]>(
       ],
     })[props.kind],
 )
-const { dirty, reset } = useDirtySnapshot(() => ({ ...Object.fromEntries(fields.value.map(f => [f.key, form.value[f.key] ?? ''])), kind: form.value.kind, vehicleClass: form.value.vehicle_class, customer: form.value.customer_id, vehicle: form.value.vehicle_id, archived: form.value.archived, favorite: form.value.favorite, deadlineEmails: form.value.deadline_emails }))
+const { dirty, reset } = useDirtySnapshot(() => ({ ...Object.fromEntries(fields.value.map(f => [f.key, form.value[f.key] ?? ''])), contactType: form.value.contact_type, driverOptIn: form.value.driver_opt_in, vehicleClass: form.value.vehicle_class, customer: form.value.customer_id, vehicle: form.value.vehicle_id, archived: form.value.archived, favorite: form.value.favorite, deadlineEmails: form.value.deadline_emails }))
+const owner = computed(() => customers.value.find(c => c.id === form.value.customer_id))
+const companyVehicle = computed(() => owner.value?.contact_type === 'company' || owner.value?.contact_type === 'own_company')
+function changeOwner(id: string) {
+  form.value.customer_id = id
+  form.value.driver_opt_in = null
+}
 function close() { if (!busy.value && confirmDiscard(dirty.value)) emit('close') }
 onMounted(async () => {
   if (props.row)
@@ -93,6 +101,7 @@ onMounted(async () => {
       else if (v === null || ['string', 'number', 'boolean'].includes(typeof v))
         form.value[k] = v as FormValue
     }
+  if (props.row && props.kind === 'vehicles') form.value.driver_opt_in = (props.row as Vehicle).driver_opt_in ?? null
   if (props.row && props.kind === 'customers') form.value.deadline_emails = (props.row as Customer).deadline_emails === true
   reset()
   try {
@@ -111,6 +120,9 @@ async function save() {
   busy.value = true
   error.value = ''
   try {
+    if (props.kind === 'vehicles' && !form.value.customer_id && (!props.row || (props.row as Vehicle).customer_id)) {
+      throw new Error(t('Bitte zuerst die Firma oder Privatperson auswählen.'))
+    }
     const data: Record<string, unknown> = { ...form.value }
     if (props.kind === 'customers') {
       data.address = data.address ?? ''
@@ -146,19 +158,18 @@ async function save() {
         }}
       </p>
       <p v-if="kind === 'deadlines'" class="wm-guide">{{ t('Tragen Sie ein Datum, einen Kilometerstand oder beides ein. Die Frist ist fällig, sobald eine der Vorgaben erreicht ist. Wiederholung leer lassen für einen einmaligen Termin. „30, 7“ warnt 30 und 7 Tage vorher.') }}</p>
-      <p v-if="kind === 'vehicles'" class="wm-guide">{{ t('Bitte mindestens Kennzeichen oder interne Fahrzeugnummer angeben. Bei Kundenfahrzeugen zusätzlich den Kunden auswählen. Kunden lassen sich unter „Stammdaten & Vorlagen“ anlegen.') }}</p>
+      <label v-if="kind === 'customers'">{{ t('Kontaktart') }}
+        <select v-model="form.contact_type"><option v-if="row && !form.contact_type" :value="form.contact_type">{{ t('Noch nicht zugeordnet') }}</option><option value="private">{{ t('Privatperson') }}</option><option value="company">{{ t('Firma') }}</option><option value="own_company">{{ t('Eigene Firma') }}</option></select>
+        <small v-if="form.contact_type === 'own_company'">{{ t('Neue Arbeiten für diese Firma zählen in der Auswertung als Eigenarbeit.') }}</small>
+      </label>
       <template v-if="kind === 'vehicles'">
-        <label>{{ t('Fahrzeugart')
-          }}<select v-model="form.kind">
-            <option value="fleet">{{ t('Eigene Flotte') }}</option>
-            <option value="customer">{{ t('Kundenfahrzeug') }}</option>
-          </select></label><label v-if="form.kind === 'customer'">{{ t('Kunde (Pflichtfeld)')
-          }}<select v-model="form.customer_id" required>
-            <option value="">{{ t('Bitte auswählen') }}</option>
-            <option v-for="c in customers.filter((x) => !x.archived)" :key="c.id" :value="c.id">
-              {{ c.name }}
-            </option>
-          </select></label>
+        <label>{{ t('Firma oder Privatperson') }}<select :value="form.customer_id" :required="!row || !!(row as Vehicle).customer_id" @change="changeOwner(($event.target as HTMLSelectElement).value)">
+          <option value="">{{ t('Kontakt auswählen') }}</option>
+          <option v-for="c in customers.filter(x => !x.archived || x.id === form.customer_id)" :key="c.id" :value="c.id">{{ c.name }}</option>
+        </select></label>
+        <p v-if="companyVehicle">{{ t('Für dieses Firmenfahrzeug kann der Meister in der Fahrzeugakte einen Fahrer-QR-Code ausgeben.') }}</p>
+        <label v-else-if="form.customer_id" class="wm-check"><input v-model="form.driver_opt_in" type="checkbox" />{{ t('Fahrer-QR-Code für dieses Fahrzeug freigeben') }}</label>
+        <p v-else-if="row">{{ t('Dieses Bestandsfahrzeug kann einem bestehenden Firmen- oder Privatkontakt zugeordnet werden.') }}</p>
       </template>
       <label v-if="kind === 'deadlines'">{{ t('Fahrzeug (Pflichtfeld)')
         }}<select v-model="form.vehicle_id" required>

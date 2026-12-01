@@ -22,22 +22,12 @@ final class Defects {
 	public function link(string $vehicle, bool $revoke = false): array {
 		$this->access->master();
 		return $this->store->transaction(function () use ($vehicle, $revoke) {
+			$this->store->lock('planning', PlanningLedger::ID);
 			$v = $this->store->get('vehicles', $vehicle);
-			if ($v['kind'] !== 'fleet' || $v['archived']) {
-				throw new Problem('vehicle', 'Fahrerzugang nur für aktive Flottenfahrzeuge.');
+			if (!$revoke && !VehicleContacts::driverAllowed($v, VehicleContacts::owner($this->store, $v))) {
+				throw new Problem('vehicle', 'Fahrerzugang ist für dieses Fahrzeug nicht freigegeben.');
 			}
-			$this->store->update('vehicles', $v, []);
-			for ($offset = 0; ; $offset += 500) {
-				$links = $this->store->find('links', ['vehicle_id' => $vehicle], 500, $offset);
-				foreach ($links as $l) {
-					if (!$l['revoked']) {
-						$this->store->update('links', $l, ['revoked' => true, 'token_cipher' => null]);
-					}
-				}
-				if (count($links) < 500) {
-					break;
-				}
-			}
+			VehicleContacts::revoke($this->store, $vehicle);
 			$this->journal->record(
 				$this->access->uid(),
 				$revoke ? 'link.revoked' : 'link.rotated',
@@ -59,8 +49,8 @@ final class Defects {
 	public function linkView(string $vehicle): array {
 		$this->access->master();
 		$v = $this->store->get('vehicles', $vehicle);
-		if ($v['kind'] !== 'fleet' || $v['archived']) {
-			throw new Problem('vehicle', 'Fahrerzugang nur für aktive Flottenfahrzeuge.');
+		if (!VehicleContacts::driverAllowed($v, VehicleContacts::owner($this->store, $v))) {
+			return ['available' => false, 'active' => false, 'token' => null];
 		}
 		$link = $this->store->find('links', ['vehicle_id' => $vehicle, 'revoked' => false], 1)[0] ?? null;
 		if (!$link) {
@@ -98,7 +88,7 @@ final class Defects {
 		}
 		$l = $this->store->get('links', $s['link']);
 		$v = $this->store->get('vehicles', $l['vehicle_id']);
-		if ($l['revoked'] || $v['archived'] || $v['kind'] !== 'fleet') {
+		if ($l['revoked'] || !VehicleContacts::driverAllowed($v, VehicleContacts::owner($this->store, $v))) {
 			throw new Problem('link', 'Fahrzeuglink wurde widerrufen.', 403);
 		}
 		return $v;
@@ -145,7 +135,9 @@ final class Defects {
 			}
 			$result = $previous['response'];
 		} else {
-			$result = $this->store->transaction(function () use ($v, $input, $key, $fp) {
+			$result = $this->store->transaction(function () use ($input, $key, $fp) {
+				$this->store->lock('planning', PlanningLedger::ID);
+				$v = $this->vehicle();
 				$r = $this->store->insert('requests', [
 					'request_key' => $key,
 					'fingerprint' => $fp,

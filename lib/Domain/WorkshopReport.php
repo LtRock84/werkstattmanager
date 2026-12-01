@@ -28,7 +28,7 @@ final class WorkshopReport {
 		}
 		$selected = static function (array $o) use ($vehicles, $scope): bool {
 			$v = $vehicles[$o['vehicle_id']] ?? null;
-			return $v !== null && ($scope === 'all' || $v['kind'] === $scope);
+			return $v !== null && ($scope === 'all' || ($o['billing_kind'] ?? $v['kind']) === $scope);
 		};
 		$months = [];
 		for ($d = new \DateTimeImmutable($from); $d->format('Y-m-d') <= $to; $d = $d->modify('+1 day')) {
@@ -51,7 +51,7 @@ final class WorkshopReport {
 			}
 			$summary['work_seconds'] += $seconds;
 			$summary['long_intervals'] += $whole >= 36000 ? 1 : 0;
-			$fleet = $vehicles[$o['vehicle_id']]['kind'] === 'fleet';
+			$fleet = ($o['billing_kind'] ?? $vehicles[$o['vehicle_id']]['kind']) === 'fleet';
 			$summary['fleet_seconds'] += $fleet ? $seconds : 0;
 			$id = $i['employee_id'];
 			$staff[$id] ??= ['id' => $id, 'name' => $employees[$id]['name'] ?? 'Name nicht mehr verfügbar', 'seconds' => 0, 'fleet_seconds' => 0, 'orders' => [], 'running' => 0];
@@ -64,7 +64,7 @@ final class WorkshopReport {
 		$completed = [];
 		$add = function (string $kind, array $o, ?array $a = null) use (&$rows, &$completed, &$summary, &$months, $vehicles, $money, $dayOf, $inside, $byOrder): void {
 			$v = $vehicles[$o['vehicle_id']];
-			$customer = $v['kind'] === 'customer';
+			$customer = ($o['billing_kind'] ?? $v['kind']) === 'customer';
 			$value = $money[$kind . ':' . $o['id']] ?? ($a ? ($money['appointments:' . $a['id']] ?? null) : null);
 			$isComplete = $kind === 'orders' && $o['status'] === 'completed';
 			$done = $isComplete && $inside($dayOf($o['completed_at'] ?? null));
@@ -126,7 +126,7 @@ final class WorkshopReport {
 				$summary['actual_cents'] += $value['actual_net_cents'];
 				$months[substr($value['revenue_date'], 0, 7)]['actual_cents'] += $value['actual_net_cents'];
 			}
-			$rows[] = ['source_kind' => $kind, 'source_id' => $o['id'], 'title' => $o['title'], 'vehicle_label' => trim(($v['plate'] ?? '') . ' ' . ($v['number'] ?? '')), 'vehicle_kind' => $v['kind'], 'status' => $o['status'], 'completed_at' => $o['completed_at'] ?? null, 'date' => $alloc[0]['date'] ?? null, 'undated' => $undated, 'period_planned_cents' => $plannedAmount, 'valuation' => $value];
+			$rows[] = ['source_kind' => $kind, 'source_id' => $o['id'], 'title' => $o['title'], 'vehicle_label' => trim(($v['plate'] ?? '') . ' ' . ($v['number'] ?? '')), 'vehicle_kind' => $o['billing_kind'] ?? $v['kind'], 'status' => $o['status'], 'completed_at' => $o['completed_at'] ?? null, 'date' => $alloc[0]['date'] ?? null, 'undated' => $undated, 'period_planned_cents' => $plannedAmount, 'valuation' => $value];
 		};
 		foreach ($orders as $o) {
 			if (!$selected($o) || in_array($o['status'], ['draft', 'cancelled'], true)) {

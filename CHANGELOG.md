@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.8 – 2026-12-01
+
+- Einheitliche Werkstatttermine, Fahrzeuge je Kontakt und Fahrer-QR-Codes für Firmenfahrzeuge sowie nach Freigabe für Privatfahrzeuge.
+- Gemeinsame Kalenderansicht in Terminbuch und Terminanlage. Eine freie Stelle bietet Ankunftszeiten in Viertelstunden an. Bestehende Termine öffnen zuerst die Details mit einem Stift zum Bearbeiten.
+
+## 0.6.7 – 2026-12-01
+
+- Einheitliche Bereichsreiter und deutlichere Menügruppen. Ersatzwagen mit Nettokalkulation, Bestandsverwaltung und zeitgenauer Reservierung im Terminbuch.
+
 ## 0.6.6 – 2026-12-01
 
 ### Added

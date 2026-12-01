@@ -813,6 +813,7 @@ namespace {
     require __DIR__.'/customer-mail.php';
     require __DIR__.'/pickup-pass.php';
     require __DIR__.'/stakis-import.php';
+    require __DIR__.'/vehicle-contacts.php';
 
     echo "$passed unit scenarios passed. Nextcloud/SQL concurrency integration is separate.\n";
 }

@@ -1,5 +1,56 @@
 # Werkstattmanager – verbindliche Produktspezifikation
 
+## Navigation in der Werkstatt (01.12.2026)
+
+Die Hauptnavigation gruppiert die Meisteransichten unter „Werkstatt“, „Fahrzeuge & Fristen“,
+„Leistungen und Preise“ und „Verwaltung“. Der Fahrzeugbereich enthält alle Fahrzeuge und lässt sich nach Kontakt filtern. Größere, kräftige Gruppenüberschriften, Trennlinien und
+eingerückte Menüpunkte verdeutlichen die Gliederung. Auf schmalen Bildschirmen zeigt eine
+gruppierte Auswahl den aktuellen Bereich. Stammdaten öffnen die Kundenliste,
+Einstellungen das Firmenprofil. Jeder Unterbereich ist über einen sichtbaren
+Reiter erreichbar. Reiter lassen sich per Klick, Touch oder Tastatur wechseln.
+Formularentwürfe für Einstellungen und Nachrichtenvorlagen bleiben beim Wechsel
+innerhalb der App erhalten. Datenschutzaktionen sind auf Administratoren beschränkt.
+
+Terminbuch, Auftragsstatus, Fahrzeugakte, Auftragsdetails,
+Kalkulation und Auswertung verwenden die gleiche Bereichsleiste. Die direkten
+Wege aus Teileanforderungen und Fristen öffnen den passenden Unterbereich.
+Fehlgeschlagene Benachrichtigungen lassen sich direkt im bedarfsweise sichtbaren Hinweis der Meisterübersicht prüfen und erneut zustellen. Auftragsbericht und Auswertung drucken alle Berichtsabschnitte.
+
+### Firmenkontakte, Fahrzeuge und Terminannahme (0.6.8)
+
+„Werkstatttermin anlegen“ öffnet dieselbe geführte Terminanlage im Terminbuch, in der Übersicht, bei den Aufträgen und in der Fahrzeugakte. Die Akte übernimmt das bereits ausgewählte Fahrzeug. Einen Arbeitsauftrag kann der Meister aus dem bestätigten Termin erzeugen und später dort wieder öffnen. Die Annahme kann nach Kennzeichen, FIN, Kundennummer, Firma und Personenname suchen oder mit einem Kalendertag beginnen.
+
+Unter „Stammdaten & Vorlagen → Kunden / Firmen“ verwaltet die Werkstatt beliebig viele Firmen und Privatpersonen. Ein Kontakt kann mehrere Fahrzeuge haben. „Eigene Firma“ kennzeichnet einen Firmenkontakt, dessen neue Termine und Aufträge als Eigenarbeit zählen. Fahrzeuge aus Personenbeförderung und Krankentransport können jeweils der zuständigen Firma zugeordnet werden. Die bisherige Flottenauswahl entfällt. Alte Datensätze ohne eindeutige Kontaktart bleiben zur manuellen Einordnung verfügbar. Jeder neue Vorgang speichert seine Abrechnungsart. Bei älteren Vorgängen gilt die historische Fahrzeugart.
+
+Der Meister kann in der Fahrzeugakte einen individuellen Fahrer-QR zum Melden von Mängeln ausgeben, erneut drucken und widerrufen. Eigene und externe Firmenfahrzeuge sind dafür automatisch freigegeben, bei Privatfahrzeugen entscheidet die Werkstatt je Fahrzeug. Bereits gedruckte Flottencodes funktionieren bei der Erstzuordnung zu einer Firma weiter. Bei Halterwechsel, Archivierung oder Entzug der Freigabe erlöschen betroffene Codes.
+
+### Kalenderübersicht im Terminbuch
+
+Die Woche zeigt Montag bis Sonntag an einer gemeinsamen Stundenachse in Berliner Ortszeit. Parallele Termine stehen in derselben Stunde untereinander. Arbeitsaufteilungen und mehrtägige Ersatzwagenreservierungen ohne Beginn an diesem Tag stehen unter „Ohne Uhrzeit“. Die Monatsansicht ordnet jeden Tag seinem Wochentag zu, zeigt die freie Arbeitskapazität und bis zu zwei Einträge. Weitere führen zur Tagesansicht. Auf kleinen Bildschirmen zeigt der Monat die Anzahl der Einträge, die Woche lässt sich seitlich scrollen. Datumsbuttons öffnen die Tagesdetails mit den Werkstattaktionen. Termine und Arbeitsaufträge lassen sich direkt aus dem Kalender öffnen. Der Druck zeigt die gewählte Tagesübersicht.
+
+Terminbuch und Terminanlage verwenden dieselbe Zeitachse für den Tag, dieselbe Wochenansicht und dasselbe Monatsraster. Die Tagesachse erscheint im Terminbuch unmittelbar mit der Tagesauslastung. Bestehende Termine öffnen in allen Ansichten zuerst eine lesbare Detailansicht mit Fahrzeug, Ankunft, vereinbarter Abholung, Arbeitszeit, Stand und Ersatzwagenwunsch. „✎ Bearbeiten“ öffnet die Eingabe. Die berechtigten Werkstattaktionen zum verknüpften Auftrag und Terminstand sind im Terminbuch über diese Details erreichbar. Die zweite Tagesliste dient nur noch dem Druck. Wird innerhalb eines Entwurfs ein anderer Termin bearbeitet, bleibt der Entwurf erhalten.
+
+Ein freies Stundenfeld oder die freie Fläche im Monatsfeld öffnet die Uhrzeitauswahl. Sie schlägt das erste freie Viertel der angeklickten Stunde bzw. des Tages im angezeigten Raster vor. Die Uhrzeit kann vor „Termin vorbereiten“ oder im Assistenten vor „Zeit übernehmen“ in 15-Minuten-Schritten geändert werden. Belegte Viertel werden ausgelassen, das genaue Ende einer Belegung gibt das nächste Viertel frei. Die Auswahl über den Datumskopf behält die bisherige Ankunftszeit. Mehrtagesaufteilungen sind gegen versehentliches Verschieben geschützt.
+
+Die Auswahl berücksichtigt Öffnung, freie Tagesminuten, Fahrzeuggrenze, bekannte Ankunfts- und Arbeitszeiten und bei der Bearbeitung die Eigenbelegung. Suchfilter geben belegte Stunden nicht frei. Der Kalender schlägt Ankunftszeiten vor. Auch bei einer Auswahl aus dem Raster prüft der Server die Tageskapazität und Ersatzwagenverfügbarkeit beim Speichern.
+
+Die drei Aktionen eines Firmen- oder Privatkontakts stehen mit acht Pixeln Abstand unter dem Namen und brechen bei Bedarf um.
+
+### Farbe und Orientierung
+
+Die Nextcloud-Akzentfarbe kennzeichnet Auswahl und Hauptaktion. Aktive Reiter
+tragen zusätzlich eine Unterstreichung, der aktive Menüpunkt eine seitliche Linie.
+Offene Prüfungen und bald fällige Fristen erhalten einen Warnakzent. Fällige
+Fristen und dringende Aufträge tragen die Kennzeichnung „Fällig“ bzw. „Dringend“.
+Abgeschlossene Arbeit und eingetroffene Teile erhalten einen Erfolgsakzent.
+Die Statusflächen mischen diese Farben mit dem jeweiligen Theme-Hintergrund.
+Der zuvor vereinbarte rote Rahmen bei der Mitarbeitervorplanung bleibt erhalten.
+
+Gestaltungsreferenz, geprüft am 01.12.2026, sind Apples Empfehlungen zu konsistenten
+Farbbedeutungen, ergänzenden Textmerkmalen und einer platzabhängigen Navigation.
+[Apple HIG – Color](https://developer.apple.com/design/human-interface-guidelines/color) ·
+[Apple HIG – Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars).
+
 ## Tagesübersicht: Termine öffnen und bearbeiten (20.11.2026)
 
 In der Wochen- und Monatsansicht öffnet die Datumsschaltfläche per Klick oder
@@ -51,7 +102,7 @@ Zeit je Auftrag/Mitarbeiter, keine Schritt-Timer, Pausen zählen nicht. Korrektu
 Grund und erhaltenem Original. Lange Buchungen ab 10 Stunden sichtbar. Soll/Ist/Vergleich.
 
 ## Fahrzeuge, Termine, Mängel
-Kunden/Firmen, Kundenfahrzeuge/eigene Flotte, Stammdaten, Historie und Anhänge.
+Firmen und Privatpersonen, zugeordnete Fahrzeuge, Stammdaten, Historie und Anhänge.
 
 Kundenakten haben für Meister eine optionale, mehrzeilige Anschrift und eine
 eindeutige optionale STAKIS-Kundennummer. Die Nummer wird als Text gespeichert
@@ -59,7 +110,7 @@ und behält führende Nullen. Bei der Kundenanonymisierung werden beide Felder
 gelöscht. Der Kundenexport enthält beide Felder.
 
 Meister importieren STAKIS-PROFI-CSV-Dateien unter **Stammdaten & Vorlagen →
-Kunden / Firmen → STAKIS PROFI importieren**. Die Vorschau vergleicht Kundennummer,
+STAKIS-Import**. Die Vorschau vergleicht Kundennummer,
 Name und E-Mail sowie Kennzeichen und FIN mit Export und Bestand. Die Bestätigung
 gilt für die geprüfte Datei und den Importplan. Bei Änderungen muss die Vorschau
 neu erstellt werden. Eindeutige neue Kunden und Fahrzeuge werden gemeinsam in
@@ -246,11 +297,13 @@ Nach vollständig bestätigter Meldung und allen Foto-Uploads werden Eingaben, F
 
 ## Erweiterung 0.2.2: Zugänge, Leistungsrangliste und Kalender bei der Annahme
 
-Ein Nextcloud-Administrator vergibt unter **Einstellungen → Zugänge für Meister und Terminannahme** zusätzliche Einzelzugänge per Benutzersuche. Geschäftsleitung kann vollständigen Meisterzugang erhalten; dies umfasst auch sensible Kosten, Kundenakten und Exporte. Kein neu eingeführter Lesemodus. Eine Assistenz erhält ausschließlich Terminannahme (bestehende Kunden/Fahrzeuge auswählen, Termine einschließlich Leistungen vereinbaren, ändern, Entwürfe speichern und absagen). Stammdatenanlage, Arbeitsaufträge/Zeiten, Teile, Mängel, Dateien/QR, Kosten/Vergleichspreise, Exporte, Kapazitätsänderungen und Überbuchung bleiben gesperrt. Interne Fahrzeug-/Kundennotizen und Annahme-/Abholchecklisten werden nicht ausgegeben und bei Terminänderungen durch Assistenz erhalten. Eine bereits begründete Überbuchung kann in Kontaktdaten verändert werden, wenn Fahrzeug/Ankunftstag/Arbeitstage unverändert bleiben; neue Überbuchung erfordert Meister. Eine Nextcloud-Benutzerlöschung entfernt beide zusätzlichen Einzelzuordnungen über den öffentlichen UserDeletedEvent (getUid seitNC31); eine spätere Wiederverwendung der Benutzer-ID erbt keine direkte Freigabe. Jede Operation prüft den aktuellen Zugang, auch in vorhandenen Sitzungen. Administrator/Meister hat Vorrang, danach Terminannahme, dann Tablet. Assistenz darf deshalb nicht parallel Administrator/Meister sein. Einzelzugänge und optionale Gruppen gelten appweit, keine öffentlichen Freigabelinks.
+Ein Nextcloud-Administrator vergibt unter **Einstellungen → Zugänge** zusätzliche Einzelzugänge per Benutzersuche. Geschäftsleitung kann vollständigen Meisterzugang erhalten; dies umfasst auch sensible Kosten, Kundenakten und Exporte. Kein neu eingeführter Lesemodus. Eine Assistenz erhält ausschließlich Terminannahme (bestehende Kunden/Fahrzeuge auswählen, Termine einschließlich Leistungen vereinbaren, ändern, Entwürfe speichern und absagen). Stammdatenanlage, Arbeitsaufträge/Zeiten, Teile, Mängel, Dateien/QR, Kosten/Vergleichspreise, Exporte, Kapazitätsänderungen und Überbuchung bleiben gesperrt. Interne Fahrzeug-/Kundennotizen und Annahme-/Abholchecklisten werden nicht ausgegeben und bei Terminänderungen durch Assistenz erhalten. Eine bereits begründete Überbuchung kann in Kontaktdaten verändert werden, wenn Fahrzeug/Ankunftstag/Arbeitstage unverändert bleiben; neue Überbuchung erfordert Meister. Eine Nextcloud-Benutzerlöschung entfernt beide zusätzlichen Einzelzuordnungen über den öffentlichen UserDeletedEvent (getUid seitNC31); eine spätere Wiederverwendung der Benutzer-ID erbt keine direkte Freigabe. Jede Operation prüft den aktuellen Zugang, auch in vorhandenen Sitzungen. Administrator/Meister hat Vorrang, danach Terminannahme, dann Tablet. Assistenz darf deshalb nicht parallel Administrator/Meister sein. Einzelzugänge und optionale Gruppen gelten appweit, keine öffentlichen Freigabelinks.
 
 Das gemeinsame Leistungsfeld zeigt acht Vorschläge nach Nutzungshäufigkeit absteigend; bei Gleichstand Favorit, eigene Position, Bezeichnung und ID. Suche/Kategorie/gesamter Katalog bleiben erreichbar. Gezählt wird jede echte Katalogleistung höchstens einmal je bestätigtem Termin oder freigegebenem Auftrag, unabhängig von Menge und mehrfacher Auswahl. Ein verknüpfter Termin/Auftrag zählt zusammen einmal: sobald Auftrag freigegeben, gelten dessen unveränderliche Leistungen; andernfalls bestätigter Termin. Entwürfe, frei eingegebene Arbeiten, reine Kalkulation und abgesagte/stornierte Vorgänge zählen nicht. Ein abgesagter Termin mit weiterhin freigegebenem Auftrag zählt weiterhin dessen Arbeiten. Ranking bezeichnet Nutzung zur Planung, keinen Nachweis der tatsächlich abgerechneten Arbeit. Mengen, Zeiten und bestehende Momentaufnahmen bleiben unverändert. `wm_service_usage` enthält lediglich Vorgangsreferenz und Leistungs-ID; nur aggregierte Zahlen gelangen zum Browser. Uniqueindex, bestehender Planungslock und gemeinsame Transaktionen verhindern Doppelzählung. Beim Upgrade erste100Datensätze je Art, Rest per begrenztem Cronjob mit stabilem ID-Cursor; wiederholbar ohne Änderung der alten Termine/Aufträge. Kontrollierte Fahrzeuglöschung entfernt auch die Nutzungsreferenzen.
 
-Im Terminformular ist eine Wochenansicht sofort sichtbar. Tageskarten nennen Wochentag/Datum, freie/verfügbare Stunden, prozentuale Auslastung, Fahrzeugzahl/-limit und vorhandene Ankunfts-/Abholtermine samt Arbeitstitel. Abgesagte Termine sind ausgeblendet, Entwürfe ausdrücklich ohne Reservierung gekennzeichnet. Wochennavigation und Datumssprung verändern keine Formulareingaben. „Diesen Tag wählen“ übernimmt nur den Ankunftstag und erhält die Ankunftsuhrzeit; beim Wechsel Arbeitsbeginn/Abholung leeren und ausdrücklich neu festlegen. Mehrtagesverteilung wird nicht unbemerkt verschoben. Geschlossene Tage sind nicht per Vorschlag auswählbar. Kapazität zählt auch direkte Kunden-/Flottenaufträge und wird erst nach bestätigter Speicherung reserviert, transaktional nochmals geprüft. Die Übersicht zeigt Tagesbudgets, keine freien Mechanikerzeitfenster. Bestehende Fristen/Termine/Kalenderintegration bleiben unabhängig.
+Das Terminformular führt durch Fahrzeug, Arbeiten, Termin und Prüfung. Ein gemeinsames Suchfeld durchsucht Fahrzeuge und Kontakte ohne Vorauswahl. Auch kombinierte Eingaben wie Firmenname und Kennzeichen werden über die Fahrzeugzuordnung gefunden. Die Suche unterstützt Kennzeichen, Fahrzeugnummer, Marke, Modell und FIN sowie Kundenname, Kontakt, E-Mail und Kundennummer. Treffer erscheinen beim Tippen als anklickbare Liste. Kennzeichen und FIN können ohne Trennzeichen gesucht werden. Bei einem eindeutigen Treffer übernimmt die Eingabetaste die Auswahl. Die Kundenauswahl grenzt die Fahrzeugliste ein. Der Meister kann Kunde und Fahrzeug direkt anlegen. Beim Datumseinstieg folgt nach der Tageswahl die Fahrzeugauswahl. Jede Eingabe bleibt beim Wechsel zwischen den Schritten erhalten. Bestehende Termine öffnen mit der Zusammenfassung.
+
+Der Kalender im Terminschritt startet in der Wochenansicht. Woche und Monat verwenden ein siebenspaltiges Raster ab Montag mit freien Arbeitsstunden pro Tag. Die Tagesansicht zeigt die Auslastung und die Ankunfts- und Abholzeiten vorhandener Kundentermine. Abgesagte Termine sind ausgeblendet und Entwürfe gekennzeichnet. Die Navigation durch Zeiträume verändert den Ankunftstag erst bei ausdrücklicher Auswahl. Ein anderer Kalendertag erhält die Ankunftsuhrzeit und leert Arbeitsbeginn und Abholung. Echte Mehrtagesaufteilungen sind vor Verschieben geschützt. Geschlossene Tage sind im Raster gesperrt. Kapazität zählt auch direkte Kunden-/Flottenaufträge und wird erst nach bestätigter Speicherung reserviert, transaktional nochmals geprüft. Die Übersicht zeigt Tagesbudgets, keine freien Mechanikerzeitfenster. Bestehende Fristen/Termine/Kalenderintegration bleiben unabhängig.
 
 Neue Termine werden ohne expliziten Entwurfstatus serverseitig bestätigt. Hauptaktion „Termin speichern & bestätigen“, Rückmeldung „gespeichert und bestätigt“. Der bisherige interne stage-Wert planned bleibt aus Kompatibilitätsgründen bestehen, wird für bestätigte Termine verständlich als „Bestätigt“ angezeigt. Entwurf bleibt Entwurf, ohne Kapazitätsbuchung/E-Mail. Hintergrundversand/Kalender bleiben getrennt von erfolgreicher Datenspeicherung.
 
@@ -260,7 +313,7 @@ API-Ergänzung: administratorgeschützte GET/PUT `/api/v1/access-settings`, GET 
 
 ## Firmenprofil und gemeinsame Werkstattadresse (0.2.3)
 
-Meister pflegen Firmenname und Logo unter Stammdaten & Vorlagen. Öffentlich sichtbare Identität in allen Appkopfbereichen einschließlich Fahrerformular; keine vertraulichen Inhalte. PNG/JPEG/WebP maximal2MB/4MP, serverseitig als PNG bis1024px ohne Metadaten gespeichert. Austausch/Entfernung sperrt alten öffentlichen Zugriff, ungenutzte Dateien nach24h im begrenzten Maintenancejob löschen.
+Meister pflegen Firmenname und Logo unter **Einstellungen → Firma und Logo**. Öffentlich sichtbare Identität in allen Appkopfbereichen einschließlich Fahrerformular; keine vertraulichen Inhalte. PNG/JPEG/WebP maximal2MB/4MP, serverseitig als PNG bis1024px ohne Metadaten gespeichert. Austausch/Entfernung sperrt alten öffentlichen Zugriff, ungenutzte Dateien nach24h im begrenzten Maintenancejob löschen.
 
 Ein Administrator delegiert ausdrücklich eines seiner eigenen Nextcloud-Mailkonten als gemeinsame Werkstattadresse für alle Termine/Erinnerungen. Konfiguration global, unabhängig vom bearbeitenden Meister oder Assistenznutzer. Geheimnisse bleiben bei Mail. Öffentliche OCP-Mail-Provider-API seitNC30; geprüft gegen NC35.0.1 undMail5.12.3. Besitzer Enabled/Meisterberechtigung/Konto/primäreAdresse werden beim Job erneut geprüft; Löschung widerruft Delegation. Kein automatischer Systemfallback. Systemversand ist bewusste Alternative und bisheriger Default. Providererfolg bedeutet „an Mail übergeben“, kein Zustellbeleg; Status im Mailclient prüfen. Unklare Versandversuche weiterhin nur explizit wiederholen. Keine Testnachricht an echte Empfänger.
 
@@ -270,7 +323,7 @@ Der bestehende Mac-Starter bereitet den Zugang im gleichen lokalen WLAN bei jede
 
 ## Auswertung (Erweiterung vom 09.10.2026)
 
-Meister-Menü „Auswertung“: Zeitraum bis ein Jahr, Kunden-/Flottenfilter, Monatsumsatz,
+Meister-Menü „Auswertung“: Zeitraum bis ein Jahr, Filter für Kundenfahrzeuge und Eigenarbeiten, Monatsumsatz,
 Kapazität nach Tag, Arbeitszeiten je Mitarbeiter und Soll/Ist abgeschlossener Aufträge.
 Alle Finanzwerte in Euro netto, manuell bestätigte Plan- und Istbeträge, keine automatische
 Ableitung tatsächlicher Umsätze aus Vergleichspreisen oder geleisteten Stunden. Fehlend
@@ -280,7 +333,7 @@ Termine und verknüpfte Aufträge zählen einmal; bestätigte Termine mit Auftra
 bleiben in der Vorschau. Abgeschlossene/stornierte Aufträge, abgesagte Termine und
 Entwürfe ohne bestätigten Termin erzeugen keine Umsatzprognose. Mehrtages-Planumsatz
 wird centgenau proportional auf Arbeitsplanung verteilt; ohne Planungstag gesondert
-sichtbar, nicht einem beliebigen Tag zugerechnet. Eigene Flotte erzeugt keinen Kundenumsatz.
+sichtbar, nicht einem beliebigen Tag zugerechnet. Eigenarbeit erzeugt keinen Kundenumsatz.
 Zeitintervalle an Berliner Periodengrenzen beschneiden; Pausen ausschließen, laufende
 Zeiten bis Serverzeit, Soll/Ist abgeschlossener Aufträge über deren gesamten Lebenszyklus.
 Finanzdaten bleiben ausschließlich beim Meister, auch gegenüber Terminannahme/Tablet/Fahrer.
@@ -289,18 +342,18 @@ Optimistische Versionierung, transaktionale Speicherung, Grund und Vorher/Nachhe
 
 ## Kundennachrichten und Fahrzeugfristen (0.4.0)
 
-Unter **Einstellungen → Kundennachrichten und Fristenerinnerungen** bearbeiten Meister
+Unter **Stammdaten & Vorlagen → Kundennachrichten** bearbeiten Meister
 sieben fertige Textvorlagen: Bestätigung, Änderung, Absage, aufgehobene Abholzeit,
 Terminerinnerung, Abholbereit und Fristenerinnerung. Platzhalter setzen Kundenname,
 Fahrzeugkennung, Termin, Abholung, Leistung, Frist und Werkstatt ein. Nachrichten
 sind reine Texte. Vorlagen gelten für noch nicht versendete Nachrichten;
 Versionsschutz verhindert das Überschreiben fremder Änderungen.
 
-Im Kundentermin die Option **Kunden per E-Mail benachrichtigen …** auswählen und
+Im Werkstatttermin die Option **Kunden per E-Mail benachrichtigen …** auswählen und
 eine Kundenadresse hinterlegen. Wenn der Meister den Termin auf **Abholbereit**
 setzt und speichert, wird die Fertigmeldung vorgemerkt. Pro Termin und Adresse
 wird sie einmal versendet. Auftrag fertigmelden oder abnehmen sendet allein keine
-Abholnachricht. Eigene Flottenfahrzeuge bekommen keine Kunden-Fertigmeldung.
+Abholnachricht. Ein zugeordneter Kontakt, eine gültige Adresse und die im Termin gewählte Abholbenachrichtigung sind dafür erforderlich.
 
 In **Stammdaten → Kunden / Firmen → Bearbeiten** lässt sich die automatische
 Fristenerinnerung aktivieren. Neue Kunden sind vorausgewählt; bestehende Kunden
@@ -312,7 +365,7 @@ sind bearbeitbare Schnellvorgaben, keine verbindlichen Intervalle für jedes Fah
 
 Standardmäßig wird 30 Tage vor der nächsten Fälligkeit erinnert: ungefähr elf
 Monate nach einer jährlichen Inspektion beziehungsweise 23 Monate nach einer
-zweijährlichen HU. Der Vorlauf ist in den Einstellungen von 1 bis 365 Tagen
+zweijährlichen HU. Der Vorlauf ist unter **Stammdaten & Vorlagen → Kundennachrichten** von 1 bis 365 Tagen
 anpassbar. Kilometerfristen werden bei erreichtem bestätigtem Stand erinnert;
 Fahrleistung wird nicht geschätzt. Nach Aktivierung werden auch überfällige offene
 Fristen einmal gemeldet. Nach bestätigter Erledigung entsteht die nächste Frist
@@ -438,3 +491,13 @@ Update-Hinweise: Angemeldete Meister, Tablet-Nutzer und Terminannahme sehen bei 
 ## Belegung und Tagesübersicht (20.11.2026)
 
 Meister sehen im Terminbuch neben Kundenterminen auch eigenständige geplante Werkstattaufträge, die das Stundenbudget belegen. Eine bestätigte Terminverknüpfung wird nur als Kundentermin angezeigt. Auftragskarten öffnen die vorhandene Auftragsansicht mit statusabhängiger Umplanung oder begründeter Stornierung. Historie bleibt erhalten. Terminannahme sieht ausschließlich Kundentermine und einen allgemeinen Hinweis auf zusätzliche Werkstattbelegung, keine internen Auftragsdaten.
+
+## Ersatzwagen
+
+Unter **Preise kalkulieren → Ersatzwagen** kann der Meister die monatliche Leasingrate und weitere monatliche Fahrzeugkosten auf die erwarteten Vermiettage verteilen. Trägt die Werkstatt den Kraftstoff, kommen Kilometer pro Vermiettag × Verbrauch in Litern pro 100 km × Nettoliterpreis / 100 hinzu. Das Ergebnis nennt die Kostendeckung netto für einen Tag und für sieben Vermiettage, jeweils auf Cent aufgerundet. Die Eingaben dienen der einmaligen Rechnung im Browser.
+
+Unter **Stammdaten & Vorlagen → Ersatzwagen** pflegt der Meister die Anzahl der gleichzeitig verfügbaren Wagen. Anfangswert ist null. Die Terminannahme und der Meister können beim Kundentermin einen Ersatzwagen auswählen. Bestätigte Termine belegen je einen Wagen ab Ankunft bis zur Abholung. Ohne Abholzeit endet die Reservierung mit dem Berliner Kalendertag der Ankunft. Entwürfe halten den Wunsch fest. Absage, Abholung und Nichterscheinen geben den Wagen frei.
+
+Die Prüfung zählt die höchste gleichzeitige Belegung innerhalb des Zeitraums. Direkt aneinander anschließende Buchungen sind möglich. Beim Speichern wird unter der bestehenden Planungssperre erneut geprüft. Bei ausgeschöpftem Bestand sieht die Annahme eine Warnung. Der Meister kann bei positivem Bestand eine angezeigte Überbuchung für die aktuelle Belegung ausdrücklich bestätigen. Verminderter Bestand und Überbuchungen werden im Terminbuch sichtbar.
+
+Ein unabhängiger Arbeitsauftrag hält den Ersatzwagenwunsch fest. Bei einem verknüpften Auftrag übernimmt der Kundentermin die Reservierung, der Wunsch wird beim Erstellen und Ändern in den Auftrag übertragen. Terminbuch und Werkstattkalender kennzeichnen den Ersatzwagen. Die additive Migration für 0.6.7 ergänzt die beiden Wunschfelder mit dem Anfangswert „nein“. Der Bestand liegt neben der Wochentagsplanung im vorhandenen Planungsdatensatz.

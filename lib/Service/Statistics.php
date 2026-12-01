@@ -49,8 +49,8 @@ final class Statistics {
 			// Lock the source against concurrent completion/rework/cancellation.
 			$this->store->update($kind, $source, []);
 			$vehicle = $this->store->get('vehicles', $source['vehicle_id']);
-			if ($vehicle['kind'] !== 'customer' || $source['status'] === 'cancelled' || $source['status'] === 'draft') {
-				throw new Problem('state', 'Umsatz nur für bestätigte Kundentermine und freigegebene Kundenaufträge erfassen.', 409);
+			if (($source['billing_kind'] ?? $vehicle['kind']) !== 'customer' || $source['status'] === 'cancelled' || $source['status'] === 'draft') {
+				throw new Problem('state', 'Umsatz nur für bestätigte Werkstatttermine für Kunden und freigegebene Kundenaufträge erfassen.', 409);
 			}
 			if ($kind === 'appointments' && $source['order_id']) {
 				$order = $this->store->get('orders', $source['order_id']);

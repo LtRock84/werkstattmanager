@@ -146,7 +146,7 @@ final class WorkshopCalendar implements ICalendar, ICalendarIsEnabled {
 	}
 
 	private function events(array $appointment, string $vehicle): array {
-		$title = $vehicle . ' · ' . $appointment['title'];
+		$title = $vehicle . ' · ' . $appointment['title'] . (!empty($appointment['loaner_requested']) ? ' · Ersatzwagen' : '');
 		$events = [$this->timed($appointment, 'arrival', 'Annahme: ' . $title, $appointment['arrival'], null, true)];
 		if ($appointment['pickup']) {
 			$events[] = $this->timed($appointment, 'pickup', 'Abholung: ' . $title, $appointment['pickup']);

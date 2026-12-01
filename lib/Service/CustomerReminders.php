@@ -18,7 +18,7 @@ final class CustomerReminders {
 	) {
 	}
 	public function eligible(array $deadline, array $vehicle, array $customer, string $today): bool {
-		if ($deadline['status'] !== 'open' || $vehicle['archived'] || $vehicle['kind'] !== 'customer' || $customer['archived'] || !($customer['deadline_emails'] ?? false) || !filter_var($customer['email'], FILTER_VALIDATE_EMAIL)) {
+		if ($deadline['status'] !== 'open' || $vehicle['archived'] || !VehicleContacts::canNotify($vehicle, $customer) || !($customer['deadline_emails'] ?? false) || !filter_var($customer['email'], FILTER_VALIDATE_EMAIL)) {
 			return false;
 		}
 		$limit = (new \DateTimeImmutable($today))->modify('+' . $this->templates->data()['reminder_days'] . ' days')->format('Y-m-d');

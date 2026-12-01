@@ -38,7 +38,7 @@ onMounted(load)
         <label>{{ selected === 'pickup_print' ? t('Text des Abholscheins') : t('Nachrichtentext') }}<textarea v-model="current.body" rows="12" maxlength="10000" required :disabled="busy" /></label>
       </template>
       <p>{{ t('Verfügbare Platzhalter') }}: <code v-for="key in form.placeholders" :key="key" class="wm-mail-token">{{ '{' + key + '}' }}</code></p>
-      <p>{{ t('Fristenerinnerungen lassen sich bei jedem Kunden ein- oder ausschalten. Neue Kunden sind vorausgewählt; bei bestehenden Kunden wurde beim Update keine automatische E-Mail aktiviert. Im Kundentermin wählen Sie die Abholbenachrichtigung separat. „Abholbereit“ stellt keine automatische technische Fahrzeugfreigabe dar.') }}</p>
+      <p>{{ t('Fristenerinnerungen lassen sich bei jedem Kunden ein- oder ausschalten. Neue Kunden sind vorausgewählt; bei bestehenden Kunden wurde beim Update keine automatische E-Mail aktiviert. Im Werkstatttermin wählen Sie die Abholbenachrichtigung separat. „Abholbereit“ stellt keine automatische technische Fahrzeugfreigabe dar.') }}</p>
       <div class="wm-actions"><NcButton :disabled="busy || !dirty" @click="save">{{ t('Vorlagen speichern') }}</NcButton><NcButton :disabled="busy || !dirty" @click="undo">{{ t('Änderungen verwerfen') }}</NcButton><NcButton :disabled="busy" @click="load">{{ t('Neu laden') }}</NcButton></div>
     </template>
     <p v-if="error" role="alert" class="wm-error">{{ error }}</p><p v-if="notice" role="status">{{ notice }}</p>

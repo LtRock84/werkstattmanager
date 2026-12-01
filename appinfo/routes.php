@@ -20,6 +20,8 @@ return [
 		['name' => 'planning#appointments','url' => '/api/v1/appointments','verb' => 'GET'],
 		['name' => 'planning#saveAppointment','url' => '/api/v1/appointments','verb' => 'POST'],
 		['name' => 'planning#convert','url' => '/api/v1/appointments/{id}/order','verb' => 'POST'],
+		['name' => 'planning#loanerStock', 'url' => '/api/v1/loaners', 'verb' => 'GET'],
+		['name' => 'planning#loanerAvailability', 'url' => '/api/v1/loaner-availability', 'verb' => 'GET'],
 		['name' => 'planning#capacity','url' => '/api/v1/capacity','verb' => 'POST'],
 		['name' => 'planning#profile','url' => '/api/v1/pricing','verb' => 'GET'],
 		['name' => 'planning#calculate','url' => '/api/v1/pricing','verb' => 'POST'],

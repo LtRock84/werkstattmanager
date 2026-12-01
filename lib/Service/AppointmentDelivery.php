@@ -74,7 +74,7 @@ final class AppointmentDelivery {
 							!== array_intersect_key($payload, array_flip($calendarFields));
 					if ($row['kind'] === 'ready') {
 						$vehicle = $this->store->get('vehicles', $a['vehicle_id']);
-						$obsolete = $a['status'] !== 'confirmed' || $a['stage'] !== 'ready' || !$a['notify_ready'] || $a['customer_email'] !== $payload['customer_email'] || $a['vehicle_id'] !== $payload['vehicle_id'] || $a['arrival'] !== $payload['arrival'] || $a['pickup'] !== $payload['pickup'] || $vehicle['archived'] || $vehicle['kind'] !== 'customer';
+						$obsolete = $a['status'] !== 'confirmed' || $a['stage'] !== 'ready' || !$a['notify_ready'] || $a['customer_email'] !== $payload['customer_email'] || $a['vehicle_id'] !== $payload['vehicle_id'] || $a['arrival'] !== $payload['arrival'] || $a['pickup'] !== $payload['pickup'] || $vehicle['archived'] || !VehicleContacts::canNotify($vehicle, VehicleContacts::owner($this->store, $vehicle));
 					} elseif ($row['kind'] === 'reminder') {
 						$obsolete
 							= $a['status'] !== 'confirmed'

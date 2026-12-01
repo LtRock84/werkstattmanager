@@ -68,7 +68,7 @@ final class AppointmentCalendar {
 			$rows[] = 'TRANSP:' . ($suffix === 'arrival' ? 'OPAQUE' : 'TRANSPARENT');
 			$rows[] = 'END:VEVENT';
 		};
-		$title = $a['vehicle_label'] . ' · ' . $a['title'];
+		$title = $a['vehicle_label'] . ' · ' . $a['title'] . (!empty($a['loaner_requested']) ? ' · Ersatzwagen' : '');
 		$event('arrival', 'Annahme: ' . $title, $a['arrival'], null);
 		if ($a['pickup']) {
 			$event('pickup', 'Abholung: ' . $title, $a['pickup'], null);

@@ -1,5 +1,32 @@
 # Prüfbericht – Werkstattmanager
 
+## Viertelstunden und Termindetails · 01.12.2026
+
+Im gebauten Frontend mit Chrome und fiktiven Daten geprüft. Beim ersten Klick in Tag, Woche und Monat erschienen die Termindetails ohne Eingabefelder. Der Stift öffnete den Editor. In der Tagesansicht war die Zeitachse direkt sichtbar, die bisherige zweite Werkstattliste für den Bildschirm ausgeblendet. In einem Beispiel mit Belegung 08:00 bis 08:15 war 08:15 der erste Vorschlag. 08:45 wurde beim Einstieg aus dem Terminbuch übernommen, 08:30 anschließend im Terminschritt gewählt. Ein anderer Termin ließ sich aus diesem Entwurf öffnen und bearbeiten. Bei Rückkehr waren gewählte Zeit und eingegebener Entwurfstitel erhalten. Auf Handybreite wurde die Monatsauswahl per emulierter Berührung geprüft. Diese Vorschau- und Abbruchpfade lösten keine Schreibanfrage aus.
+
+Der erste Browserlauf zeigte eine ungenaue zugängliche Beschriftung der Uhrzeitauswahl. Nach expliziter Verknüpfung von Label und Auswahlfeld bestand der gesamte Lauf. 135 Frontendtests, Typecheck, ESLint, Build mit vier Rollenstarts sowie Diffprüfung bestanden. Physisches iPad und Nextcloud-Systemtest wurden für diese reine Oberflächenänderung nicht wiederholt.
+
+## Terminanlage aus freien Kalenderstellen · 01.12.2026
+
+Lokaler Chrome-Browser mit dem gebauten Bundle und fiktiven Daten. Eine freie Stunde geöffnet und abgebrochen, danach eine andere Stunde bestätigt. Datum und Ankunft erschienen im Assistenten. Dieselbe Ankunft im eingebetteten Wochenraster von 13 auf 15 Uhr geändert. Im eingebetteten Monatsraster einen anderen Tag übernommen. Den Monat im Terminbuch bei 390 px mit emulierter Touch-Eingabe bedient und Datum und Uhrzeit im vorbereiteten Formular geprüft. Bei all diesen Schritten wurde kein POST gesendet. Geprüft sind auch die Abgrenzung zu bestehenden Terminen, Tageskapazität und ausgefilterte Buchungen durch automatisierte Tests. 134 Frontendtests, Typecheck, Lint, Build mit vier Rollenstarts und Diffprüfung bestanden. Für diese UI-Änderung wurden keine Backend- oder physischen Gerätetests wiederholt.
+
+## Wochen- und Monatsansicht im Terminbuch · 01.12.2026
+
+Mit dem gebauten Bundle in Chrome und fiktiven Daten geprüft: sieben Tagesspalten, Termin in der richtigen Stunde, Öffnen des Editors, Monatsbeginn am Dienstag, 31 Tage, Wechsel in die Tagesdetails und Tagesdruck. Bei 390 px blieb die Seite im sichtbaren Bereich. Die Kontaktaktionen hatten bei 1360 und 390 px jeweils acht Pixel Abstand. Beim ersten Drucktest war die Tagesansicht durch die globale Dialog-Druckregel unsichtbar. Nach der Korrektur bestand der Browserlauf einschließlich Druckdarstellung. Alle 132 Frontendtests, Typecheck, ESLint, Build mit vier Rollenstarts und Diffprüfung bestanden. Zusätzlicher Test für Monatsanfang am Sonntag, Terminsortierung, parallele Termine und Tagesaufruf über weitere Einträge. Diese Änderung betrifft ausschließlich die Oberfläche. Physische Drucker und iPad/Safari wurden nicht geprüft.
+
+## Firmenfahrzeuge und Werkstatttermine · 0.6.8 (01.12.2026)
+
+Im lokalen Chrome-Browser mit dem gebauten App-Bundle und fiktiven Daten geprüft:
+
+- Ein Firmenkontakt öffnet genau seine beiden Fahrzeuge. Beim Hinzufügen aus dem Kontakt ist die Firma vorausgewählt. Aus der Fahrzeugakte öffnet sich die Terminanlage mit dem richtigen Fahrzeug. Im Terminbuch gibt es einen Einstieg.
+- Fahrer-QR für ein Firmenfahrzeug erzeugt, Fahreransicht geöffnet, Kennzeichen geprüft und Zugriff nach Widerruf erneut getestet. Beim Privatfahrzeug Zugang eingeschaltet, QR erzeugt und Zugang wieder ausgeschaltet.
+- „Muster 318“ zeigt beim Tippen den passenden Škoda. Den bestätigten Beispieltermin mit Ersatzwagen in einen Arbeitsauftrag übernommen und denselben Auftrag erneut geöffnet.
+- Im Kalender zwischen Monat, Tag und Woche gewechselt. Bestand von einem auf zwei Ersatzwagen geändert, nach Neuladen geprüft und zurückgesetzt. Die überlappende Reservierung meldete einen Konflikt, zum Rückgabezeitpunkt war der Wagen wieder verfügbar. Im Preisrechner ergaben 500 € Monatskosten bei 20 Vermiettagen 175 € für sieben Tage, mit den im Test eingegebenen Kraftstoffkosten 259 €. Mobile Stammdaten bei 390 px ohne horizontalen Seitenüberlauf geprüft.
+
+Erfolgreich ausgeführt wurden 131 Frontendtests, 103 PHP-Fachszenarien mit PHP-WASM, Syntaxprüfung aller 85 PHP-Dateien, Typecheck, ESLint, Abhängigkeitstest, zehn Paketgrenztests, XML-Schemavalidierung, Build und Bundle-Starts für alle vier Rollen. Die Fachtests prüfen auch alte Druckcodes bei Erstzuordnung, Halterwechsel und historische Eigenarbeiten nach Kontaktwechsel.
+
+Für diesen Arbeitsstand offen sind Neuinstallation und Upgrade auf echter Nextcloud mit SQL-Datenbank, konkurrierende Datenbanktransaktionen sowie die Abnahme auf einem physischen iPad. Die Klickdemo simuliert die API lokal und verwendet ausschließlich fiktive Daten.
+
 ## STAKIS-PROFI-Import – 0.6.6 (01.12.2026)
 
 Im isolierten PHP-WASM-Test mit dem Originalexport wurden 2.317 Datenzeilen
@@ -675,3 +702,46 @@ Nachtrag: 115 Frontendtests, Typecheck, ESLint, Build und vier Bundle-Starts bes
 ## 0.6.1 – Terminbezogene Abholcodes (02.11.2026)
 
 Die Umsetzung erweitert Abholcodes auf bestätigte Termine vor der Auftragsanlage. Fachtechnisch geprüft wurden Identität des Codes nach Auftragsübernahme, Empfänger- und Fahrzeugwechsel, Widerruf/Absage sowie die Vermeidung einer doppelten Abholbereit-Nachricht. Die isolierten Nextcloud-/SMTP-Prüfungen umfassen tatsächliche PNG-Anhänge in Bestätigung, Erinnerung und Abholbereit-Nachricht. Prüfungen und Paket-Hashes des jeweils untersuchten Stands sind im lokalen Übergabeprotokoll dokumentiert; noch laufende Prüfungen und eine produktive Betriebsabnahme sind nicht als bestanden anzusehen.
+
+## Bedienprüfung der Menüführung am 01.12.2026
+
+Geprüft wurde der lokale Entwicklungsstand auf Basis von 0.6.6 in Chrome
+158.0.8127.37 unter macOS. Der Browser lud das gebaute Nextcloud-Bundle vom
+lokalen Vorschau-Server. Er verwendete fiktive Datensätze und für fehlende
+API-Endpunkte ergänzende Testantworten. Die Farbmessung verwendete ein helles
+und ein dunkles Set von Nextcloud-Themevariablen.
+
+| Bedienweg | Beobachtetes Ergebnis |
+| --- | --- |
+| Alle zwölf Meisterbereiche öffnen | Jeder Bereich zeigte die passende Ansicht. Der Zustellhinweis auf der Übersicht öffnete die fehlgeschlagenen Benachrichtigungen. |
+| Sechs Stammdatenreiter und sieben Einstellungsreiter als Administrator öffnen | Auswahl und Inhalt stimmten überein. Mitarbeitersuche, Vorlagensuche und Editor sind im jeweiligen Listenbereich erreichbar. Der STAKIS-Dateiwähler erscheint direkt im Importreiter. |
+| Firmenname und Nachrichtentext beginnen, zwischen Hauptbereichen und Reitern wechseln | Beide Entwürfe waren bei der Rückkehr vorhanden. Ein Suchfilter aus den Auftragsvorlagen wurde beim Wechsel zu den Textbausteinen zurückgesetzt. |
+| Terminbuch, Auftrags- und Fahrzeugfilter, Kalkulation und Berichte bedienen | Tag und Monat waren direkt anwählbar. Teileanforderungen öffneten den Teilereiter des Auftrags, Fristen den Terminreiter der Fahrzeugakte. Die Eingabe abrechenbarer Stunden überstand den Reiterwechsel. |
+| Mobile Ansichten bei 390 und 320 CSS-Pixeln | Der Hauptbereich war über die beschriftete Auswahl erreichbar. Die Stammdatenreiter waren sichtbar und bedienbar. Die geprüfte Mitarbeiterliste hatte keinen horizontalen Seitenüberlauf. |
+| Mit Tastatur und erzwungenen Systemfarben navigieren | Ende und Pfeiltasten wechselten Auswahl und Fokus. Die Auswahl war auch bei erzwungenen Farben unterstrichen. Dringlichkeit und Fristwarnung waren als Text lesbar. |
+| Kontrast in Hell und Dunkel messen | Fünf Beispiele je Darstellung, darunter aktiver Menüpunkt, aktiver Reiter, „Dringend“, „Zur Abnahme“ und „Bald fällig“. Geringster gemessener Textkontrast 8,82 zu 1 in Hell und 9,40 zu 1 in Dunkel. |
+| Drucken aus einem Teilbereich | In der Druckdarstellung der Auswertung erschienen auch Umsatz und Arbeitszeit. Im Auftragsbericht waren aus dem Teilereiter auch Arbeitsprotokoll und Anhänge sichtbar. |
+| Rollenansichten prüfen | Meister ohne Adminrolle sahen den Einrichtungshinweis und keinen Datenschutzreiter. Die Tabletansicht bot vier Auftragsstatus. Die Terminannahme konnte die Kalenderansicht wechseln und hatte keine Kapazitätsverwaltung. |
+
+Der gesamte Browserdurchlauf endete ohne Konsolen- oder JavaScript-Fehler.
+128 Frontendtests, ESLint, Typecheck, Abhängigkeitstest, Build und Start des
+Bundles für vier Rollen bestanden. Die App-Metadaten validierten gegen die
+lokale XSD-Kopie. Die Prüfung umfasst weder eine Installation auf einer
+laufenden Nextcloud noch eine physische Safari-/iPad- oder Screenreader-Abnahme.
+Backend, Datenmodell und Migrationen waren von dieser Überarbeitung unberührt.
+
+## Ersatzwagen und Menüführung · 0.6.7 · 1. Dezember 2026
+
+Bestanden sind 129 Frontendtests, 100 PHP-Fachszenarien mit OCP-Testdoubles, TypeScript, ESLint, der Abhängigkeitstest, Build, vier Rollenstarts, die lokale App-Store-XSD-Prüfung und die Diffprüfung. Abgedeckt sind überlappende und anschließende Zeiträume, mehrere Kalendertage, Zeitumstellung, Storno, Verknüpfung mit dem Auftrag, veraltete Bestandsänderungen und rollenabhängige Überbuchungen.
+
+Chrome hat in der lokalen Beispieldaten-Demo das Speichern und erneute Laden des Bestands, die Preisänderung bei Wechsel des Kraftstoffzahlers und die Buchungswarnung vor der Rückgabe geprüft. Ab der Rückgabezeit zeigte die Oberfläche wieder Verfügbarkeit. Bei 390 Pixel Breite blieb die Ersatzwagenverwaltung ohne horizontales Scrollen der Seite bedienbar.
+
+Offen sind der Upgrade-Test auf einer laufenden Nextcloud mit echten Bestandsdaten, das gleichzeitige Speichern über zwei Datenbankverbindungen sowie die Sichtprüfung eines synchronisierten Kalenders auf einem Endgerät.
+
+### 2026-12-01 · Geführte Terminanlage und direkte Suchtreffer
+
+Der Termindialog führt durch vier Schritte und unterstützt den Einstieg über Kunde, Fahrzeug oder Datum. Während der Suche erscheinen sichtbare Treffer. Chrome prüfte beide Suchwege, Ergebnislosigkeit, Kennzeichen ohne Trennzeichen, FIN-Suche, Kunden- und Fahrzeugneuanlage, Zurückgehen mit erhaltenen Eingaben und eine vollständige Terminbestätigung mit Beispieldaten. Tages-, Wochen- und Monatsansicht und Monatsraster bei 390 Pixel Breite geprüft. 131 Frontendtests, Typecheck, ESLint, Diffprüfung und Build mit vier Rollenstarts bestanden. Die Beteiligung einer laufenden Nextcloud und ein physisches Mobilgerät wurden für diese UI-Änderung nicht geprüft.
+
+### 2026-12-01 · Gemeinsame Suche im Termindialog
+
+Kunden, Firmen und Fahrzeuge werden im selben Suchfeld durchsucht. Treffer nach Halter und Fahrzeugmerkmalen lassen sich kombinieren. Der Klick auf ein Fahrzeug übernimmt es direkt, der Klick auf einen Kontakt grenzt den Bestand ein. Chrome prüfte Kennzeichen, Firmenname, Kundenname, Kontaktwahl, kombinierte Suche und den anschließenden Wechsel zu einem anderen Fahrzeug. 131 Frontendtests, Typecheck, ESLint, Diffprüfung und Build mit vier Rollenstarts bestanden. Lokal mit fiktiven Daten geprüft.
