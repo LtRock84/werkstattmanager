@@ -164,6 +164,24 @@ jobs:
         name: Rebuild the exact previous version for the migration test
         run: |
           npm install --global npm@11.16.0
+          # npm now requires these two entries when validating the frozen 0.4.1 tree.
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path('previous/package-lock.json')
+          lock = json.loads(path.read_text())
+          package = {
+              'version': '0.3.1',
+              'resolved': 'https://registry.npmjs.org/xml-naming/-/xml-naming-0.3.1.tgz',
+              'integrity': 'sha512-EJ9yNAfjrIz2z7chbVlj4CD3HkPxXNPD6U6LzhKEfIFlRmEHtl7CN6C0qdPGL4hplTuj2wePPgIZN8aklE/2Og==',
+          }
+          for parent in ('fast-xml-builder', 'fast-xml-parser'):
+              key = f'node_modules/{parent}/node_modules/xml-naming'
+              assert key not in lock['packages']
+              lock['packages'][key] = package
+          path.write_text(json.dumps(lock, indent=2) + '\n')
+          PY
           npm ci --prefix previous
           npm --prefix previous run build
           curl --fail --location --proto '=https' --tlsv1.2 https://apps.nextcloud.com/schema/apps/info.xsd -o /tmp/info.xsd
