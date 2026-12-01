@@ -420,6 +420,12 @@ def main():
                     old_rank_appointment=next(a for a in old_client.call('/api/v1/appointments?from=2026-12-08&to=2026-12-08')['items'] if a['id']==old_rank_appointment['id'])
                 with tarfile.open(sys.argv[1]) as upgrade_archive:upgrade_archive.extractall(stage,filter='data')
                 occ('upgrade')
+                # The bind-mounted archive preserves release mtimes across versions.
+                # Reload Apache so PHP cannot reuse the previous app's opcodes.
+                run('docker', 'restart', app)
+                address = run('docker', 'inspect', '--format', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', app)
+                occ('config:system:set', 'trusted_domains', '1', '--value=' + address)
+                wait_for_http('http://' + address)
                 current=Client('http://'+address,'ci-master',passwords['master'])
                 assert current.call('/api/v1/records/vehicles?id='+preserved['id'])['items'][0]['plate']=='CI-UPGRADE-PRESERVE'
                 upgraded_customer=current.call('/api/v1/records/customers?id='+old_customer['id'])['items'][0]
