@@ -463,3 +463,27 @@ test('rescheduling an independent order respects capacity and allows a justified
     same('2026-10-10T07:00:00Z', $changed['planned_start']);
     same(60, $ledger->days('2026-10-10', '2026-10-10')[0]['used']);
 });
+
+test('day book exposes standalone work behind occupied capacity only to masters and avoids linked duplicates', function () {
+    [$s, $u, $v, $lib, $ledger, $book, $orders] = planSetup();
+    $order = $orders->create(payload(['vehicle_id' => $v['id'], 'title' => 'Direkter Werkstattauftrag', 'minutes' => 60, 'planned_start' => '2026-10-06T07:00:00Z']));
+    $view = $book->view('2026-10-06', '2026-10-06');
+    same(60, $view['days'][0]['used']);
+    same([], $view['items']);
+    same($order['id'], $view['orders'][0]['id']);
+    $a = $book->save(appointment($v, ['title' => 'Verknüpfter Termin']));
+    $linked = $book->convert($a['id'], $a['version']);
+    $orders->action($linked['id'], 'release', payload(['version' => $linked['version']]));
+    same([$order['id']], array_column($book->view('2026-10-06', '2026-10-06')['orders'], 'id'));
+    $moved = $orders->action($order['id'], 'reschedule', payload(['version' => $order['version'], 'minutes' => 60, 'planned_start' => '2026-10-07T07:00:00Z']));
+    same([], $book->view('2026-10-06', '2026-10-06')['orders']);
+    same($order['id'], $book->view('2026-10-07', '2026-10-07')['orders'][0]['id']);
+    $u->uid = 'reception';
+    same([], $book->view('2026-10-07', '2026-10-07')['orders']);
+    $u->uid = 'master';
+    $orders->action($order['id'], 'cancel', payload(['version' => $moved['version'], 'reason' => 'Planung entfällt']));
+    same([], $book->view('2026-10-07', '2026-10-07')['orders']);
+    same(0, $book->view('2026-10-07', '2026-10-07')['days'][0]['used']);
+    $u->uid = 'tablet';
+    rejects(fn () => $book->view('2026-10-06', '2026-10-06'), 'forbidden');
+});

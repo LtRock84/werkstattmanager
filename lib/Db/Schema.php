@@ -104,6 +104,8 @@ final class Schema {
 		'customers' => [
 			'deadline_emails' => 'b',
 			'name' => 's',
+			'address' => 't',
+			'stakis_customer_number' => 's',
 			'contact' => 's',
 			'email' => 's',
 			'phone' => 's',

@@ -31,6 +31,21 @@ class Store {
 		}
 		return $rows[0];
 	}
+	public function lock(string $table, string $id): void {
+		Schema::fields($table);
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('id')->from('wm_' . $table)
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id)))
+			->forUpdate();
+		$result = $qb->executeQuery();
+		try {
+			if ($result->fetchAssociative() === false) {
+				throw new Problem('not_found', 'Eintrag nicht gefunden.', 404);
+			}
+		} finally {
+			$result->closeCursor();
+		}
+	}
 	public function find(
 		string $table,
 		array $filters = [],

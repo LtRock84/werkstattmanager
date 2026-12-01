@@ -27,6 +27,8 @@ export interface Base {
 }
 export interface Customer extends Base {
   deadline_emails?: boolean
+  address?: string | null
+  stakis_customer_number?: string | null
   name: string
   contact: string
   email: string
@@ -327,7 +329,7 @@ export interface Appointment extends Base {
   notify_ready?: boolean
   order_id: string | null
 }
-export interface BookView { items: Appointment[]; days: CapacityDay[]; settings: PlanningSettings }
+export interface BookView { items: Appointment[]; orders?: Order[]; days: CapacityDay[]; settings: PlanningSettings }
 export interface CostProfile {
   id?: string
   version?: number

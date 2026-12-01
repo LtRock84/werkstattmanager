@@ -37,15 +37,18 @@ interface Field {
   label: string
   type?: string
   required?: boolean
+  maxLength?: number
 }
 const fields = computed<Field[]>(
   () =>
     ({
       customers: [
         { key: 'name', label: t('Name / Firma'), required: true },
+        { key: 'stakis_customer_number', label: t('STAKIS-Kundennummer'), maxLength: 64 },
         { key: 'contact', label: t('Ansprechpartner') },
         { key: 'email', label: t('E-Mail'), type: 'email' },
         { key: 'phone', label: t('Telefon') },
+        { key: 'address', label: t('Anschrift'), type: 'textarea', maxLength: 1000 },
         { key: 'notes', label: t('Hinweise'), type: 'textarea' },
       ],
       vehicles: [
@@ -109,6 +112,10 @@ async function save() {
   error.value = ''
   try {
     const data: Record<string, unknown> = { ...form.value }
+    if (props.kind === 'customers') {
+      data.address = data.address ?? ''
+      data.stakis_customer_number = data.stakis_customer_number ?? ''
+    }
     if (props.kind === 'templates')
       data.steps = String(data.steps ?? '')
         .split('\n')
@@ -171,7 +178,7 @@ async function save() {
           :value="String(form[field.key] ?? '')"
           rows="4"
           :required="field.required"
-          maxlength="10000"
+          :maxlength="field.maxLength ?? 10000"
           @input="form[field.key] = ($event.target as HTMLTextAreaElement).value"
         ></textarea><input
           v-else
@@ -179,7 +186,7 @@ async function save() {
           :type="field.type ?? 'text'"
           :required="field.required"
           :min="field.type === 'number' ? 0 : undefined"
-          :maxlength="field.type ? undefined : 255"
+          :maxlength="field.maxLength ?? (field.type ? undefined : 255)"
       /></label>
       <label v-if="['templates', 'snippets'].includes(kind)" class="wm-check"><input v-model="form.favorite" type="checkbox" />{{ t('Als Favorit anzeigen') }}</label>
       <label v-if="row && kind !== 'deadlines'" class="wm-check"><input v-model="form.archived" type="checkbox" />{{

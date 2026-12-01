@@ -5,12 +5,17 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      draft_release_id:
+        description: GitHub draft release ID for signed package verification
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: quality-${{ github.workflow }}-${{ github.ref }}
+  group: quality-${{ github.workflow }}-${{ github.ref }}-${{ inputs.draft_release_id || 'source' }}
   cancel-in-progress: true
 
 jobs:
@@ -171,3 +176,63 @@ jobs:
           WM_TEST_DELIVERY: '1'
           WM_TEST_UPGRADE_FROM: ${{ matrix.upgrade && 'previous/dist/werkstattmanager-0.4.1-candidate.tar.gz' || '' }}
         run: python3 tests/integration/run.py dist/*-candidate.tar.gz
+
+  signed-release:
+    if: github.event_name == 'workflow_dispatch' && inputs.draft_release_id != ''
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database: postgres
+            nextcloud: '34.0.5'
+            upgrade_from: ''
+          - database: mariadb
+            nextcloud: '35.0.2'
+            upgrade_from: '0.6.4'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the signed draft assets for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ID: ${{ inputs.draft_release_id }}
+          UPGRADE_FROM: ${{ matrix.upgrade_from }}
+        run: |
+          set -euo pipefail
+          [[ "$DRAFT_ID" =~ ^[0-9]+$ ]]
+          version=$(python3 -c 'from xml.etree import ElementTree as ET; print(ET.parse("appinfo/info.xml").findtext("version"))')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID")
+          jq -e --arg sha "$GITHUB_SHA" --arg tag "v$version" '.draft and .target_commitish == $sha and .tag_name == $tag' <<< "$draft"
+          mkdir -p dist
+          package="werkstattmanager-$version.tar.gz"
+          for name in "$package" "$package.sha256" "$package.sig"; do
+            asset_id=$(jq -er --arg name "$name" '.assets[] | select(.name == $name) | .id' <<< "$draft")
+            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" -H 'Accept: application/octet-stream' > "dist/$name"
+          done
+          (
+            cd dist
+            [[ $(cat "$package.sha256") == "$(sha256sum "$package")" ]]
+            tar -xOzf "$package" werkstattmanager/appinfo/signature.json | jq -er .certificate > certificate.pem
+            openssl x509 -in certificate.pem -pubkey -noout > public.pem
+            openssl base64 -d -in "$package.sig" -out archive.sig
+            openssl dgst -sha512 -verify public.pem -signature archive.sig "$package"
+          )
+          if [[ -n "$UPGRADE_FROM" ]]; then
+            previous="werkstattmanager-$UPGRADE_FROM.tar.gz"
+            gh release download "v$UPGRADE_FROM" --pattern "$previous" --pattern "$previous.sha256" --dir dist/previous
+            (cd dist/previous && sha256sum -c "$previous.sha256")
+          fi
+      - name: Install or upgrade from the previous stable release
+        env:
+          WM_TEST_DATABASE: ${{ matrix.database }}
+          WM_TEST_NEXTCLOUD: ${{ matrix.nextcloud }}
+          WM_TEST_DELIVERY: '1'
+          WM_TEST_REQUIRE_SIGNATURE: '1'
+          WM_TEST_UPGRADE_FROM: ${{ matrix.upgrade_from && format('dist/previous/werkstattmanager-{0}.tar.gz', matrix.upgrade_from) || '' }}
+        run: python3 tests/integration/run.py dist/werkstattmanager-*.tar.gz

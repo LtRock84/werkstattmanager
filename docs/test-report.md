@@ -1,5 +1,49 @@
 # Prüfbericht – Werkstattmanager
 
+## STAKIS-PROFI-Import – 0.6.6 (01.12.2026)
+
+Im isolierten PHP-WASM-Test mit dem Originalexport wurden 2.317 Datenzeilen
+ausgewertet. Der Import legte 1.888 Kunden und 2.171 Fahrzeuge an. Die Verknüpfungen,
+Kennzeichen, FIN, Hersteller, Modelle und Erstzulassungen der übernommenen
+Fahrzeuge wurden gegen die Quelldaten geprüft. 60 Fahrzeugzeilen blieben zur
+Klärung zurück. Zwei ungültige E-Mail-Angaben wurden ausgelassen. Dieselbe Datei
+erzeugte beim zweiten Lauf keine Datensätze. Der Originalexport enthält
+Kundendaten und ist nicht Bestandteil des Pakets oder der CI.
+
+Erfolgreich: 97 PHP-Fachszenarien unter PHP-WASM 8.4, 125 Frontendtests,
+Typecheck, ESLint, Produktionsbuild mit vier Rollenstarts, Abhängigkeitstest,
+zehn Paketgrenztests und XML-Validierung mit der vorhandenen XSD-Kopie.
+Der neue HTTP/SQL-Integrationstest verwendet ausschließlich fiktive Daten.
+Echte Nextcloud-Neuinstallation und -Upgrade, HTTP-Upload, SQL-Sperren und
+Endpaketsignatur wurden in dieser Sitzung nicht geprüft. Es gab keinen
+Produktivimport und keine Veröffentlichung.
+
+## Tagesübersicht mit unabhängigen Arbeitsaufträgen – 0.6.5 (20.11.2026)
+
+Korrektur vorbereitet, noch nicht veröffentlicht. Der belegte Tag ohne angezeigten
+Kundentermin ist reproduziert: Das Stundenbudget zählt unabhängige Werkstattaufträge,
+die bisher in der Terminbuch-Antwort fehlten. Meister erhalten diese jetzt zusätzlich
+und öffnen über eine Auftragskarte die bestehende Auftragsansicht. Bestätigte
+Terminverknüpfungen erscheinen nicht doppelt. Die Terminannahme erhält keine internen
+Auftragsdaten; stornierte Aufträge geben ihre Kapazität frei und behalten die Historie.
+
+Erfolgreich: 124 Frontendtests, Typecheck, ESLint, Produktionsbuild mit vier Rollenstarts,
+95 PHP-WASM-Fachszenarien, zehn Paketgrenztests und XSD-Validierung mit der vorhandenen
+Schema-Kopie. Zwei vollständige reale Nextcloud-35.0.2-Prüfläufe bestanden: PostgreSQL
+frisch und MariaDB-Upgrade von der signierten 0.6.4. Die HTTP-Regression prüft explizit
+null Kundentermine bei belegtem Tag und die zugehörigen eigenständigen Aufträge;
+Empfangsrechte, Kernabläufe, Cron/Ausfälle sowie Disable/Enable und Datenerhalt nach
+Neustart bestanden. Ein vorübergehender Login-503 nach dem Upgrade führte zunächst
+zum Testabbruch; ein auf 30 Sekunden begrenzter GET-Startretry bestand danach.
+
+Die zusätzliche Chrome-Sichtprüfung ist wegen eines Fehlers der Browserverbindung
+blockiert. Codingstandard (68 Dateien) und Psalm (keine Fehler) bestanden nach Ergänzung dreier
+fehlender Sabre-Entwicklungsbibliotheken aus dem Lockfile in der isolierten VM-Kopie.
+Die ersten Analysestarts mit unvollständigem Vendor waren fehlgeschlagen.
+Ein vorhandener Build oder früherer Testlauf gilt nicht als neue signierte Paketabnahme.
+Keine Produktionsänderung, keine Veröffentlichung und keine Geräteabnahme behauptet.
+
+
 ## Tagesübersicht – lokaler Entwicklungsstand (20.11.2026)
 
 Erfolgreich: Node 24.22.1/npm 11.19.1, 122 Frontendtests, Typecheck, ESLint,

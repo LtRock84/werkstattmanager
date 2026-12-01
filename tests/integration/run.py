@@ -29,6 +29,8 @@ if os.environ.get('WM_TEST_NEXTCLOUD') == '35.0.0':
     NC = 'nextcloud:35.0.0-apache@sha256:e883eacf7b01fe8f07e1dbc98a64d2a1910855dcd3002ee7fa2c55fe31a39138'
 elif os.environ.get('WM_TEST_NEXTCLOUD') == '35.0.2':
     NC = 'nextcloud:35.0.2-apache@sha256:a588aa5353703b44106a6129adaaf7bf22521b7a4754f9f529b3228d6aa390c5'
+elif os.environ.get('WM_TEST_NEXTCLOUD') == '34.0.5':
+    NC = 'nextcloud:34.0.5-apache@sha256:d8ad0b77c863611b9fab6e72a82a5d35fbcb218b660f9f20fec9941a50806281'
 DB = {
     'postgres': 'postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24',
     'mariadb': 'mariadb:11.8@sha256:6422478cb8e159f080fb1d8ccf65101e26fe51385787fde7d16c3b165a331f15',
@@ -56,7 +58,16 @@ class Client:
         redirect.base = self.base = base
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=cafile)), redirect,
                 urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-        page = self.opener.open(base + '/login', timeout=30).read().decode()
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                page = self.opener.open(base + '/login', timeout=30).read().decode()
+                break
+            except urllib.error.HTTPError as error:
+                # Apache may briefly retain pre-upgrade metadata in its opcode cache.
+                if error.code != 503 or time.monotonic() >= deadline:
+                    raise
+                time.sleep(1)
         data = urllib.parse.urlencode({'user': user, 'password': password, 'requesttoken': self.token(page)}).encode()
         self.opener.open(urllib.request.Request(base + '/login', data=data, headers={'Origin': base}), timeout=30).read()
         deadline=time.monotonic()+30
@@ -128,7 +139,11 @@ def workflow(base, passwords):
         return client.call('/api/v1/orders/' + order['id'] + '/' + op,
             {'data': {'version': order['version'], 'request_id': str(uuid.uuid4()), **data}})
     orders = [m.call('/api/v1/orders', {'data': {'vehicle_id': vehicle['id'], 'title': name,
-        'request_id': str(uuid.uuid4()), 'minutes': 45}}) for name in ['CI A', 'CI B']]
+        'request_id': str(uuid.uuid4()), 'minutes': 45, 'planned_start': '2030-11-25T07:00:00Z'}}) for name in ['CI A', 'CI B']]
+    occupied = m.call('/api/v1/appointments?from=2030-11-25&to=2030-11-25')
+    assert occupied['items'] == [] and {o['id'] for o in occupied['orders']} == {o['id'] for o in orders}
+    assert occupied['days'][0]['used'] == 90 and occupied['days'][0]['vehicle_count'] == 1
+    print('PASS occupied day without customer appointments exposes its actual standalone work orders')
     pickup = m.call('/api/v1/orders/' + orders[0]['id'] + '/pickup')
     tablets[0].call('/api/v1/orders/' + orders[0]['id'] + '/pickup', expected=403)
     templates = m.call('/api/v1/mail-templates')
@@ -442,6 +457,9 @@ def main():
                     print('PASS SQL upgrade service-usage backfill: linked historical appointment/order counted once; every old field/version unchanged')
                 print(f'PASS upgrade from {previous_version} with existing vehicle'+(' and appointment preserved' if old_appointment else ' preserved'))
             assert json.loads(occ('app:list', '--output=json'))['enabled']['werkstattmanager'] == version
+            if os.environ.get('WM_TEST_REQUIRE_SIGNATURE') == '1':
+                assert 'No errors found' in occ('integrity:check-app', '-v', 'werkstattmanager')
+                print('PASS native Nextcloud verification of signed package')
             occ('group:add', 'werkstatt-tablet')
             occ('user:add', '--password-from-env', 'ci-tablet', env=dict(os.environ, OC_PASS=passwords['tablet']))
             occ('group:adduser', 'werkstatt-tablet', 'ci-tablet')
@@ -474,6 +492,8 @@ def main():
             extra_orders += employee_planning.check(base, passwords, Client)
             import customer_mail
             customer_mail.check(base, passwords, Client)
+            import stakis_import
+            stakis_import.check(base, passwords, Client)
             import company_mail
             company_mail.check(base, passwords, Client, occ, run, app)
             expected_orders = (7 if os.environ.get('WM_TEST_DELIVERY') == '1' else 5) + extra_orders + (1 if old_rank_order else 0) + (1 if preserved_order else 0)

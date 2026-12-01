@@ -44,7 +44,11 @@ export function matchesAppointment(a: Appointment, vehicle: Vehicle | undefined,
   if (filter === 'waiting' && (a.status !== 'confirmed' || !['parts_missing', 'customer_question'].includes(a.stage))) return false
   if (filter === 'ready' && (a.status !== 'confirmed' || a.stage !== 'ready')) return false
   if (['confirmed', 'draft', 'cancelled'].includes(filter) && a.status !== filter) return false
+  return matchesWork(a.title, a.customer_email, vehicle, query)
+}
+
+export function matchesWork(title: string, email: string, vehicle: Vehicle | undefined, query: string): boolean {
   const normalize = (text: string) => text.normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('de-DE')
-  const text = normalize([a.title, a.customer_email, vehicle?.plate, vehicle?.number, vehicle?.vin, vehicle?.make, vehicle?.model].filter(Boolean).join(' '))
+  const text = normalize([title, email, vehicle?.plate, vehicle?.number, vehicle?.vin, vehicle?.make, vehicle?.model].filter(Boolean).join(' '))
   return normalize(query).trim().split(/\s+/).every(word => text.includes(word))
 }

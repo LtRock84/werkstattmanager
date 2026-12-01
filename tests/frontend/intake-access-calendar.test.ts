@@ -77,7 +77,26 @@ describe('dynamic service suggestions and reception controls', () => {
   it('opens an empty selected day with a clear empty message', async () => {
     const w = mount(AppointmentBook, { props: { reception: true } }); await flushPromises()
     await w.findAll('.wm-day-open')[0].trigger('click'); await flushPromises()
-    expect(w.text()).toContain('Keine Kundentermine eingetragen.'); w.unmount()
+    expect(w.text()).toContain('Die belegte Arbeitszeit gehört zu Werkstattaufträgen'); w.unmount()
+  })
+  it('shows and opens the standalone order behind an occupied day, including vehicle search', async () => {
+    const order = { id: 'o1', vehicle_id: 'v1', title: 'Bremsen prüfen', status: 'open', planned_start: '2026-11-23T07:00:00Z', minutes: 60, planning_days: [{ date: '2026-11-23', minutes: 60 }] }
+    api.get.mockImplementation(async (url: string) => url.includes('/appointments?') ? { ...data(), items: [], orders: [order], days: [day('2026-11-23', { used: 60, free: 420, vehicle_count: 1 })] } : url.includes('/records/vehicles?') ? { items: [{ id: 'v1', plate: 'WM-TEST' }] } : { items: [] })
+    const w = mount(AppointmentBook); await flushPromises()
+    await w.find('.wm-day-open').trigger('click'); await flushPromises()
+    expect(w.findAll('.wm-planned-order')).toHaveLength(1)
+    expect(w.text()).toContain('Bremsen prüfen'); expect(w.text()).toContain('WM-TEST')
+    expect(w.text()).toContain('60 min'); expect(w.text()).not.toContain('Keine Kundentermine oder Werkstattaufträge eingetragen.')
+    await w.find('input[type="search"]').setValue('WM-TEST'); expect(w.findAll('.wm-planned-order')).toHaveLength(1)
+    await w.find('input[type="search"]').setValue('anderes Fahrzeug'); expect(w.findAll('.wm-planned-order')).toHaveLength(0)
+    await w.find('input[type="search"]').setValue(''); await w.find('.wm-planned-order button').trigger('click')
+    expect(w.emitted('order')?.[0]).toEqual([order]); w.unmount()
+  })
+  it('keeps workshop orders private for reception even if an unexpected response contains them', async () => {
+    api.get.mockResolvedValue({ ...data(), items: [], orders: [{ id: 'o-secret', vehicle_id: 'private', title: 'VERTRAULICH' }] })
+    const w = mount(AppointmentBook, { props: { reception: true } }); await flushPromises()
+    expect(w.text()).not.toContain('VERTRAULICH'); expect(w.findAll('.wm-planned-order')).toHaveLength(0)
+    expect(api.get.mock.calls.some(([url]) => url.includes('ids=private'))).toBe(false); w.unmount()
   })
   it('places usage ahead of favourites, limits suggestions to eight and searches the complete catalogue', async () => {
     const items = Array.from({ length: 10 }, (_, i) => ({ id: String(i), seed_key: String(i), title: 'Leistung ' + i, synonyms: [], category: 'Prüfung', archived: false, vehicle_classes: ['car'], usage_count: i, favorite: i === 0, position: i, steps: [], includes: [] } as unknown as ServiceDefinition))

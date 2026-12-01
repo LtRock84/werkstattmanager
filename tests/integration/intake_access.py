@@ -47,6 +47,7 @@ def check(base, passwords, Client, occ):
     assistant.call('/api/v1/records/customers', {'data':dict(name='Forbidden')}, expected=403)
     assistant.call('/api/v1/capacity', {'data':{}}, expected=403)
     assistant.call('/api/v1/orders', {'data':{}}, expected=403)
+    assert assistant.call('/api/v1/appointments?from=2030-11-25&to=2030-11-25')['orders'] == []
     oldorder = m.call('/api/v1/records/orders')['items'][0]
     for action in ['start','pause','finish','release','approve','cancel']:
         assistant.call('/api/v1/orders/'+oldorder['id']+'/'+action, {'data':dict(version=oldorder['version'], request_id=str(uuid.uuid4()))}, expected=403)

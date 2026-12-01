@@ -32,6 +32,7 @@ return [
 		['name' => 'page#pickup', 'url' => '/abholung', 'verb' => 'GET'],
 		['name' => 'api#list', 'url' => '/api/v1/records/{kind}', 'verb' => 'GET'],
 		['name' => 'api#save', 'url' => '/api/v1/records/{kind}', 'verb' => 'POST'],
+		['name' => 'api#stakisImport', 'url' => '/api/v1/stakis-import', 'verb' => 'POST'],
 		['name' => 'api#updateNotice', 'url' => '/api/v1/update-notice', 'verb' => 'GET'],
 		['name' => 'api#confirmUpdateNotice', 'url' => '/api/v1/update-notice', 'verb' => 'POST'],
 		['name' => 'api#vehicleLink', 'url' => '/api/v1/vehicles/{id}/driver-link', 'verb' => 'GET'],

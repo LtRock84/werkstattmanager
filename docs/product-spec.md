@@ -52,14 +52,22 @@ Grund und erhaltenem Original. Lange Buchungen ab 10 Stunden sichtbar. Soll/Ist/
 
 ## Fahrzeuge, Termine, Mängel
 Kunden/Firmen, Kundenfahrzeuge/eigene Flotte, Stammdaten, Historie und Anhänge.
-Datums- und Kilometerfristen, ODER-Verknüpfung, Wiederholung ab bestätigter Erledigung.
-Warnungen standardmäßig 30/7 Tage, konfigurierbar. Kilometerhinweise nennen Datenalter.
-Externe Kilometerstände erst nach Meisterbestätigung übernehmen.
-QR-Code für Flottenfahrzeuge; widerrufbarer Token. Meldung: Kategorie, Beschreibung,
-Dringlichkeit, optional Name/Kilometer und bis fünf Fotos. Keine automatische Veröffentlichung
-oder Auftragserstellung. Meister veröffentlicht eine bereinigte Kurzinfo; keine Fotos,
-Kontaktdaten, internen Texte, Mitarbeiter oder Zeiten im öffentlichen Formular.
-Dubletten zuordnen; Mängel beim Abschluss einzeln bestätigen. Keine Fahrfreigabe durch App.
+
+Kundenakten haben für Meister eine optionale, mehrzeilige Anschrift und eine
+eindeutige optionale STAKIS-Kundennummer. Die Nummer wird als Text gespeichert
+und behält führende Nullen. Bei der Kundenanonymisierung werden beide Felder
+gelöscht. Der Kundenexport enthält beide Felder.
+
+Meister importieren STAKIS-PROFI-CSV-Dateien unter **Stammdaten & Vorlagen →
+Kunden / Firmen → STAKIS PROFI importieren**. Die Vorschau vergleicht Kundennummer,
+Name und E-Mail sowie Kennzeichen und FIN mit Export und Bestand. Die Bestätigung
+gilt für die geprüfte Datei und den Importplan. Bei Änderungen muss die Vorschau
+neu erstellt werden. Eindeutige neue Kunden und Fahrzeuge werden gemeinsam in
+einer Transaktion angelegt. Bestehende Akten behalten ihre Daten. Bei Konflikten
+zeigt die App die betroffenen CSV-Zeilen und lässt die Datensätze aus.
+Ungültige E-Mail-Adressen werden ausgelassen. Importierte Kunden erhalten zunächst
+keine automatischen Fristmails. Undatierte Kilometerstände und monatsgenaue
+Prüffristen bleiben als Herkunftshinweise in den Fahrzeugnotizen.
 
 ## Teile und Ausgaben
 Teil/Menge/optionale Nummer/Dringlichkeit/Notiz/Foto; Auftrag, Fahrzeug, Mitarbeiter automatisch.
@@ -426,3 +434,7 @@ Fahrer-QR: Die Fahrzeugakte zeigt, ob ein Fahrer-Code aktiv ist. Ab Version 0.6.
 Auftragsplanung: Der Meister kann bei unabhängigen Entwürfen, offenen und pausierten Aufträgen Sollzeit, geplanten Beginn und Fertigstellung ändern. Die bestehende Kapazitätsprüfung und eine gegebenenfalls begründete Überbuchung gelten weiterhin. Mehrtägige unabhängige Planungen werden durch diese vereinfachte Änderung nicht überschrieben. Ein verknüpfter bestätigter Kundentermin wird im Termineditor geändert; Änderungen an Ankunft, Arbeitsbeginn, Arbeitstagen und Abholung aktualisieren auch die entsprechenden Auftragsplanungsfelder. Bestehende Auftragsinhalte und Sollzeit bleiben bei der Terminänderung erhalten.
 
 Update-Hinweise: Angemeldete Meister, Tablet-Nutzer und Terminannahme sehen bei einer neuen Appversion einen Dialog mit hervorgehobenen Funktionen und Änderungen. Die Bestätigung wird je Nextcloud-Benutzer und Version gespeichert; ohne erfolgreiche Bestätigung erscheint der Dialog erneut. Öffentliche Fahrer- und Abholseiten sind ausgenommen. Bei jeder Veröffentlichung sind der Dialog und das Änderungsprotokoll für die Version zu aktualisieren; der Build prüft die Versionszuordnung.
+
+## Belegung und Tagesübersicht (20.11.2026)
+
+Meister sehen im Terminbuch neben Kundenterminen auch eigenständige geplante Werkstattaufträge, die das Stundenbudget belegen. Eine bestätigte Terminverknüpfung wird nur als Kundentermin angezeigt. Auftragskarten öffnen die vorhandene Auftragsansicht mit statusabhängiger Umplanung oder begründeter Stornierung. Historie bleibt erhalten. Terminannahme sieht ausschließlich Kundentermine und einen allgemeinen Hinweis auf zusätzliche Werkstattbelegung, keine internen Auftragsdaten.

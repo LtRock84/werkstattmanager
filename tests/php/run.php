@@ -94,6 +94,7 @@ namespace {
     {
         public array $rows = [];
         public function __construct() {}
+        public function lock(string $table, string $id): void {}
         public function transaction(callable $work): mixed
         {
             $before = $this->rows;
@@ -353,6 +354,36 @@ namespace {
             'schedule',
         ),
     );
+    test('customer import fields preserve leading zeros and survive older clients', function () {
+        [$store, $user, $access, $catalog, $journal] = setup();
+        $address = "Musterstraße 1\n01234 Musterstadt";
+        $row = $catalog->save('customers', [
+            'name' => 'Musterkunde',
+            'address' => $address,
+            'stakis_customer_number' => '00042',
+        ]);
+        $updated = $catalog->save('customers', [
+            'name' => 'Musterkunde GmbH',
+            'version' => $row['version'],
+            'archived' => true,
+        ], $row['id']);
+        same($address, $updated['address']);
+        same('00042', $updated['stakis_customer_number']);
+        rejects(fn () => $catalog->save('customers', [
+            'name' => 'Ungültige Nummer',
+            'stakis_customer_number' => '00 42',
+        ]), 'validation');
+        $user->uid = 'reception';
+        $visible = $catalog->list('customers')['items'][0];
+        same(false, array_key_exists('address', $visible));
+        same(false, array_key_exists('stakis_customer_number', $visible));
+        $user->uid = 'admin';
+        $privacy = new \OCA\Werkstattmanager\Service\Privacy($store, $access, $journal);
+        $privacy->anonymize('customers', $row['id']);
+        $anonymized = $store->get('customers', $row['id']);
+        same(null, $anonymized['address']);
+        same(null, $anonymized['stakis_customer_number']);
+    });
     test('optional independent schedule', function () {
         Rules::schedule(null, '2026-10-02T09:00:00Z');
         same(null, Rules::integer(''));
@@ -781,5 +812,7 @@ namespace {
     require __DIR__.'/statistics.php';
     require __DIR__.'/customer-mail.php';
     require __DIR__.'/pickup-pass.php';
+    require __DIR__.'/stakis-import.php';
+
     echo "$passed unit scenarios passed. Nextcloud/SQL concurrency integration is separate.\n";
 }

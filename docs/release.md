@@ -1,7 +1,7 @@
 # Release und Store-Veröffentlichung
 
-Stand 2026-10-20: stabile Version 0.5.2 auf GitHub und im Nextcloud App Store veröffentlicht.
-Das unveränderte signierte Paket wurde zusätzlich auf Nextcloud 35.0.2 geprüft; siehe [Prüfbericht](test-report.md).
+Stand 2026-11-20: stabile Version 0.6.4 auf GitHub und im Nextcloud App Store veröffentlicht.
+Der lokale Kandidat 0.6.6 enthält den STAKIS-PROFI-Import und die Korrektur der Tagesübersicht aus 0.6.5. Umfang und Grenzen der Prüfungen siehe [Prüfbericht](test-report.md).
 Ein internes Kandidatenpaket ist keine App-Store-Freigabe; veröffentlicht wird ausschließlich das abschließend signierte und installierte Endarchiv.
 
 ## Automatische Prüfungen

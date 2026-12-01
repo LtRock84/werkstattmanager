@@ -24,6 +24,7 @@ import type {
 import CompanyHeader from './components/CompanyHeader.vue'
 import UpdateNotice from './components/UpdateNotice.vue'
 import CompanySettings from './components/CompanySettings.vue'
+import StakisImport from './components/StakisImport.vue'
 import DriverForm from './components/DriverForm.vue'
 import PickupPass from './components/PickupPass.vue'
 import AccessSettings from './components/AccessSettings.vue'
@@ -817,6 +818,7 @@ async function erase() {
       </template>
       <template v-if="page === 'library'">
         <CompanySettings />
+        <StakisImport v-if="master && library === 'customers'" @imported="load()" />
         <div class="wm-toolbar">
           <label>{{ t('Bereich')
             }}<select v-model="library">

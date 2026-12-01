@@ -13,6 +13,7 @@ use OCA\Werkstattmanager\Service\Defects;
 use OCA\Werkstattmanager\Service\Orders;
 use OCA\Werkstattmanager\Service\PickupPasses;
 use OCA\Werkstattmanager\Service\Privacy;
+use OCA\Werkstattmanager\Service\StakisImport;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataDownloadResponse;
@@ -32,6 +33,7 @@ final class ApiController extends Controller {
 		private Defects $defects,
 		private Attachments $attachments,
 		private Privacy $privacy,
+		private StakisImport $stakis,
 		private PickupPasses $pickup,
 		private \OCA\Werkstattmanager\Service\UpdateNotice $updateNotice,
 		private IConfig $config,
@@ -81,6 +83,22 @@ final class ApiController extends Controller {
 	#[NoAdminRequired]
 	public function save(string $kind, array $data, ?string $id = null): JSONResponse {
 		return $this->respond(fn () => $this->catalog->save($kind, $data, $id));
+	}
+	#[NoAdminRequired]
+	public function stakisImport(?string $confirmation = null): JSONResponse {
+		return $this->respond(function () use ($confirmation) {
+			$this->access->master();
+			$file = $this->request->getUploadedFile('file');
+			$path = $file['tmp_name'] ?? '';
+			if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_uploaded_file($path)) {
+				throw new Problem('validation', 'Die STAKIS-Datei konnte nicht hochgeladen werden.');
+			}
+			$csv = file_get_contents($path, false, null, 0, \OCA\Werkstattmanager\Domain\StakisCsv::MAX_BYTES + 1);
+			if ($csv === false) {
+				throw new Problem('validation', 'Die STAKIS-Datei konnte nicht gelesen werden.');
+			}
+			return $this->stakis->run($csv, $confirmation);
+		});
 	}
 	#[NoAdminRequired]
 	public function createOrder(array $data): JSONResponse {

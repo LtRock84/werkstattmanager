@@ -35,7 +35,20 @@ final class AppointmentBook {
 				);
 			}
 		}
-		return ['items' => $items, 'days' => $days, 'settings' => $this->ledger->settings()];
+		$orders = [];
+		if ($this->access->role() === 'master') {
+			foreach ($this->ledger->window('orders', $from, $to) as $order) {
+				// Confirmed customer appointments already represent their linked work.
+				if ($this->store->find('appointments', ['order_id' => $order['id'], 'status' => 'confirmed'], 1)) {
+					continue;
+				}
+				$orders[] = $order;
+				if (count($items) + count($orders) > 2000) {
+					throw new Problem('range', 'Zu viele Einträge. Bitte einen kürzeren Zeitraum wählen.');
+				}
+			}
+		}
+		return ['items' => $items, 'orders' => $orders, 'days' => $days, 'settings' => $this->ledger->settings()];
 	}
 	public function forOrder(string $id): array {
 		$this->access->master();

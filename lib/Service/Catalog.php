@@ -7,6 +7,7 @@ namespace OCA\Werkstattmanager\Service;
 use OCA\Werkstattmanager\Db\Store;
 use OCA\Werkstattmanager\Domain\Problem;
 use OCA\Werkstattmanager\Domain\Rules;
+use OCP\DB\Exception as DBException;
 
 final class Catalog {
 	public const EDITABLE = [
@@ -187,6 +188,16 @@ final class Catalog {
 	}
 	public function save(string $kind, array $input, ?string $id = null): array {
 		$this->access->master();
+		return $this->store->transaction(function () use ($kind, $input, $id) {
+			if (in_array($kind, ['customers', 'vehicles'], true)) {
+				$this->store->lock('planning', PlanningLedger::ID);
+			}
+			return $this->saveInTransaction($kind, $input, $id);
+		});
+	}
+	/** Caller holds the transaction and the planning row lock for customer and vehicle writes. */
+	public function saveInTransaction(string $kind, array $input, ?string $id = null): array {
+		$this->access->master();
 		if (!in_array($kind, self::EDITABLE, true)) {
 			throw new Problem('validation', 'Bereich nicht bearbeitbar.');
 		}
@@ -211,6 +222,16 @@ final class Catalog {
 			);
 		}
 		if ($kind === 'customers') {
+			$v['address'] = array_key_exists('address', $input)
+				? Rules::text($input['address'] ?? '', 1000)
+				: ($old['address'] ?? null);
+			$number = array_key_exists('stakis_customer_number', $input)
+				? strtoupper(Rules::text($input['stakis_customer_number'] ?? '', 64))
+				: ($old['stakis_customer_number'] ?? null);
+			if ($number !== null && $number !== '' && !preg_match('/\A[A-Z0-9][A-Z0-9_\/-]*\z/', $number)) {
+				throw new Problem('validation', 'Ungültige STAKIS-Kundennummer.');
+			}
+			$v['stakis_customer_number'] = $number === '' ? null : $number;
 			$v['deadline_emails'] = ($input['deadline_emails'] ?? ($old ? ($old['deadline_emails'] ?? false) : true)) === true;
 			if ($v['email'] !== '' && !filter_var($v['email'], FILTER_VALIDATE_EMAIL)) {
 				throw new Problem('validation', 'Bitte eine gültige E-Mail-Adresse angeben.');
@@ -279,55 +300,64 @@ final class Catalog {
 			);
 			$v['status'] = $old['status'] ?? 'open';
 		}
-		return $this->store->transaction(function () use ($kind, $old, $v) {
-			if (
-				($v['archived'] ?? false)
-				&& $kind === 'employees'
-				&& $this->store->find('active', ['employee_id' => $old['id']], 1)
-			) {
-				throw new Problem('active', 'Mitarbeiter hat einen aktiven Auftrag.', 409);
-			}
-			if (
-				($v['archived'] ?? false)
-				&& $kind === 'vehicles'
-				&& $this->store->find(
-					'orders',
-					[
-						'vehicle_id' => $old['id'],
-						'status' => ['draft', 'open', 'active', 'paused', 'review'],
-					],
-					1,
-				)
-			) {
-				throw new Problem('active', 'Fahrzeug hat offene Aufträge.', 409);
-			}
-			if (
-				$kind === 'vehicles'
-				&& ($v['archived'] ?? false)
-				&& $old
-				&& $this->store->find(
-					'appointments',
-					['vehicle_id' => $old['id'], 'status' => ['draft', 'confirmed']],
-					1,
-				)
-			) {
-				throw new Problem(
-					'active',
-					'Fahrzeug hat noch Termine. Bitte zuerst absagen.',
-					409,
-				);
-			}
-			$row = $old ? $this->store->update($kind, $old, $v) : $this->store->insert($kind, $v);
-			$this->journal->record(
-				$this->access->uid(),
-				$kind . '.saved',
-				$kind === 'vehicles' ? $row['id'] : $row['vehicle_id'] ?? null,
-				null,
-				null,
-				['id' => $row['id']],
+		return $this->persist($kind, $old, $v);
+	}
+	private function persist(string $kind, ?array $old, array $v): array {
+		if (
+			($v['archived'] ?? false)
+			&& $kind === 'employees'
+			&& $this->store->find('active', ['employee_id' => $old['id']], 1)
+		) {
+			throw new Problem('active', 'Mitarbeiter hat einen aktiven Auftrag.', 409);
+		}
+		if (
+			($v['archived'] ?? false)
+			&& $kind === 'vehicles'
+			&& $this->store->find(
+				'orders',
+				[
+					'vehicle_id' => $old['id'],
+					'status' => ['draft', 'open', 'active', 'paused', 'review'],
+				],
+				1,
+			)
+		) {
+			throw new Problem('active', 'Fahrzeug hat offene Aufträge.', 409);
+		}
+		if (
+			$kind === 'vehicles'
+			&& ($v['archived'] ?? false)
+			&& $old
+			&& $this->store->find(
+				'appointments',
+				['vehicle_id' => $old['id'], 'status' => ['draft', 'confirmed']],
+				1,
+			)
+		) {
+			throw new Problem(
+				'active',
+				'Fahrzeug hat noch Termine. Bitte zuerst absagen.',
+				409,
 			);
-			return $row;
-		});
+		}
+		try {
+			$row = $old ? $this->store->update($kind, $old, $v) : $this->store->insert($kind, $v);
+		} catch (DBException $e) {
+			if ($kind !== 'customers' || $v['stakis_customer_number'] === null
+				|| $e->getReason() !== DBException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+				throw $e;
+			}
+			throw new Problem('conflict', 'Diese STAKIS-Kundennummer ist bereits vergeben.', 409);
+		}
+		$this->journal->record(
+			$this->access->uid(),
+			$kind . '.saved',
+			$kind === 'vehicles' ? $row['id'] : $row['vehicle_id'] ?? null,
+			null,
+			null,
+			['id' => $row['id']],
+		);
+		return $row;
 	}
 	public function reference(mixed $id, string $table, bool $required = false): ?string {
 		if ($id === null || $id === '') {

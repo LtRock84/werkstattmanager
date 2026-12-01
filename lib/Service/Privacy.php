@@ -97,6 +97,8 @@ final class Privacy {
 					'contact' => '',
 					'email' => '',
 					'phone' => '',
+					'address' => null,
+					'stakis_customer_number' => null,
 					'notes' => '',
 				],
 				'employees' => ['name' => 'Anonymisiert'],

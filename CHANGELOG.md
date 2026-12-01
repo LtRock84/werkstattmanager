@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.6 – 2026-12-01
+
+### Added
+
+- STAKIS-PROFI-Kunden und Fahrzeuge aus einer CSV-Datei in der App prüfen und übernehmen. Die Vorschau zeigt Konflikte im Export und mit dem vorhandenen Bestand.
+- Optionale Anschrift und STAKIS-Kundennummer in der Kundenakte.
+
+## 0.6.5 – 2026-11-20
+
+### Fixed
+
+- Belegte Tage im Terminbuch zeigen jetzt auch direkt angelegte Werkstattaufträge. Ein Klick öffnet den zugehörigen Auftrag zur Planung oder begründeten Stornierung. Verknüpfte Kundentermine erscheinen nicht doppelt; die Terminannahme erhält keine vertraulichen Auftragsdaten.
+
 ## 0.6.4 – 2026-11-20
 
 ### Added
