@@ -4,6 +4,7 @@
 
 - Mehrere Fahrzeuge können im Kalender und im Terminformular zur gleichen Uhrzeit eingeplant werden, sofern die Tageskapazität ausreicht.
 - Termine mit identischer Uhrzeit stehen in Tag und Woche nebeneinander. Die betroffene Wochenspalte wächst bei Bedarf. Der Monat gruppiert die sichtbaren parallelen Einträge.
+- Sicherheitsaktualisierungen für die npm-Abhängigkeiten minimatch und ws.
 
 ## 0.6.8 – 2026-12-01
 
