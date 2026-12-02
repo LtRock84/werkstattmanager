@@ -1,5 +1,15 @@
 # Prüfbericht – Werkstattmanager
 
+## Flexible Kalenderdarstellung in 0.6.9 · 02.12.2026
+
+Im lokalen Chrome-Browser mit Beispieldaten geprüft: fünf Termine zur selben Uhrzeit, bis zu drei Karten nebeneinander in der verbreiterten Wochenspalte, weiterer Umbruch, eigenständige Gruppe um 08:15, Tages- und Monatsansicht, mobiles Scrollen ohne Seitenüberlauf und Öffnen einzelner Termine. Beim Einstieg über „Werkstatttermin anlegen“ wurde die Ankunft manuell auf dieselbe Uhrzeit gesetzt und gespeichert. 136 Frontendtests, Typecheck, ESLint und Build mit vier Rollenstarts bestanden.
+
+## Gleichzeitige Werkstatttermine in 0.6.9 · 02.12.2026
+
+Im lokalen Chrome-Browser mit Beispieldaten wurde für ein zweites Fahrzeug aus einer belegten Kalenderstunde ein Termin um 08:00 Uhr angelegt, im eingebetteten Kalender erneut um 08:00 Uhr gewählt, gespeichert und nach erneutem Laden im Terminbuch angezeigt. Geprüft sind getrennte Karten in Tag, Woche und Monat, nebeneinander bei 1280 px und untereinander bei 390 px in der Tagesansicht. Eine frühere Browserprüfung verwendete einen zu engen Formularselektor und wurde korrigiert.
+
+Typecheck, ESLint, Build mit vier Rollenstarts, 135 Frontendtests, PHP-Syntaxprüfung und 104 PHP-Fachtests mit PHP-WASM bestanden. Der neue PHP-Test speichert zwei Fahrzeuge mit identischer Ankunfts- und Arbeitsbeginnzeit, prüft die gemeinsame Anrechnung und lehnt zusätzliche Arbeit jenseits der Tageskapazität ab. Für die Änderung wurden weder eine Installation auf echter Nextcloud noch die Veröffentlichung wiederholt.
+
 ## Viertelstunden und Termindetails · 01.12.2026
 
 Im gebauten Frontend mit Chrome und fiktiven Daten geprüft. Beim ersten Klick in Tag, Woche und Monat erschienen die Termindetails ohne Eingabefelder. Der Stift öffnete den Editor. In der Tagesansicht war die Zeitachse direkt sichtbar, die bisherige zweite Werkstattliste für den Bildschirm ausgeblendet. In einem Beispiel mit Belegung 08:00 bis 08:15 war 08:15 der erste Vorschlag. 08:45 wurde beim Einstieg aus dem Terminbuch übernommen, 08:30 anschließend im Terminschritt gewählt. Ein anderer Termin ließ sich aus diesem Entwurf öffnen und bearbeiten. Bei Rückkehr waren gewählte Zeit und eingegebener Entwurfstitel erhalten. Auf Handybreite wurde die Monatsauswahl per emulierter Berührung geprüft. Diese Vorschau- und Abbruchpfade lösten keine Schreibanfrage aus.

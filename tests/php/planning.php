@@ -28,6 +28,19 @@ function appointment(array $v, array $extra = []): array
         ],
     );
 }
+test('workshop capacity allows arrivals and work to start at the same time for different vehicles', function () {
+    [$store, , $firstVehicle, , , $book] = planSetup();
+    $secondVehicle = $store->insert('vehicles', ['kind' => 'fleet', 'plate' => 'CI-PARALLEL', 'archived' => false]);
+    $shared = ['work_start' => '2026-10-06T06:00:00Z', 'minutes' => 60];
+    $first = $book->save(appointment($firstVehicle, $shared));
+    $second = $book->save(appointment($secondVehicle, $shared));
+    same($first['arrival'], $second['arrival']);
+    same($first['work_start'], $second['work_start']);
+    $view = $book->view('2026-10-06', '2026-10-06');
+    same(120, $view['days'][0]['used']);
+    same(2, $view['days'][0]['vehicle_count']);
+    rejects(fn () => $book->save(appointment($secondVehicle, ['minutes' => 361] + $shared)), 'overbooked');
+});
 test('catalogue field merge updates untouched content but preserves edits prices preferences and own time', function () {
     $baseline = ['title' => 'Alt', 'description' => 'Alttext', 'minutes' => 45, 'time_kind' => 'research', 'favorite' => false, 'own_price' => null];
     $incoming = array_replace($baseline, ['title' => 'Neu', 'description' => 'Neutext', 'minutes' => 60, 'favorite' => true]);

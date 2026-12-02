@@ -76,7 +76,7 @@ function fits(d: CapacityDay) {
     <p v-if="busy" role="status">{{ t('Auslastung wird geladen …') }}</p>
     <p v-if="error" role="alert" class="wm-error">{{ error }} <NcButton @click="load">{{ t('Auslastung aktualisieren') }}</NcButton></p>
     <p v-if="multiday">{{ t('Bei einer Tagesaufteilung bitte die zugehörigen Planungstage prüfen und gemeinsam ändern.') }}</p>
-    <BookCalendar v-if="book?.days?.length" ref="grid" picking :mode="mode" :days="book.days" :appointments="book.items.filter(a => a.status !== 'cancelled')" :orders="reception ? [] : book.orders ?? []" :vehicles="vehicles" :selected-day="day" :selected-time="time" :editing-id="appointmentId" :locked="multiday" :available-day="fits" @appointment="emit('edit', $event)" @day="chooseDate" @slot="chooseSlot" @inspect="inspectDay" />
+    <BookCalendar v-if="book?.days?.length" ref="grid" picking :mode="mode" :days="book.days" :appointments="book.items.filter(a => a.status !== 'cancelled')" :orders="reception ? [] : book.orders ?? []" :vehicles="vehicles" :selected-day="day" :selected-time="time" :locked="multiday" :available-day="fits" @appointment="emit('edit', $event)" @day="chooseDate" @slot="chooseSlot" @inspect="inspectDay" />
     <div v-if="activeDay" class="wm-intake-agenda">
       <h4>{{ label(activeDay.date) }}</h4>
       <DayCapacitySummary :day="activeDay" />

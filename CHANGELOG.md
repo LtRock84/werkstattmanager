@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.9 – 2026-12-02
+
+- Mehrere Fahrzeuge können im Kalender und im Terminformular zur gleichen Uhrzeit eingeplant werden, sofern die Tageskapazität ausreicht.
+- Termine mit identischer Uhrzeit stehen in Tag und Woche nebeneinander. Die betroffene Wochenspalte wächst bei Bedarf. Der Monat gruppiert die sichtbaren parallelen Einträge.
+
 ## 0.6.8 – 2026-12-01
 
 - Einheitliche Werkstatttermine, Fahrzeuge je Kontakt und Fahrer-QR-Codes für Firmenfahrzeuge sowie nach Freigabe für Privatfahrzeuge.

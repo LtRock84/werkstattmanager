@@ -3,7 +3,7 @@ import { nextTick, onMounted, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { get, post, message } from '../api'
 import { t } from '../format'
-const notesVersion = '0.6.8'
+const notesVersion = '0.6.9'
 const state = ref<{ version: string; pending: boolean } | null>(null), busy = ref(false), error = ref('')
 const dialog = ref<HTMLDialogElement>()
 async function load() {
@@ -28,7 +28,7 @@ onMounted(load)
     <h2 id="wm-update-title">{{ t('Neu im Werkstattmanager') }} · {{ state.version }}</h2>
     <template v-if="state.version === notesVersion">
       <h3>{{ t('Neue Funktionen') }}</h3>
-      <ul><li>{{ t('Werkstatttermine über die gemeinsame Suche anlegen, Fahrzeuge einem Firmen- oder Privatkontakt zuordnen und Fahrer-QR-Codes verwalten.') }}</li></ul>
+      <ul><li>{{ t('Mehrere Fahrzeuge können zur selben Uhrzeit eingeplant werden. Gleichzeitige Termine erscheinen im Kalender nebeneinander.') }}</li></ul>
     </template>
     <p v-else>{{ t('Informationen zu dieser Version finden Sie im Änderungsprotokoll der App.') }}</p>
     <p v-if="error" role="alert" class="wm-error">{{ error }}</p>

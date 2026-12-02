@@ -19,7 +19,6 @@ const props = defineProps<{
   selectedTime?: string
   locked?: boolean
   availableDay?: (day: CapacityDay) => boolean
-  editingId?: string
 }>()
 const emit = defineEmits<{ day: [string]; appointment: [Appointment]; order: [Order]; slot: [day: string, time: string]; inspect: [day: string] }>()
 
@@ -33,39 +32,26 @@ const weekdayLabels = [t('Mo'), t('Di'), t('Mi'), t('Do'), t('Fr'), t('Sa'), t('
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })
 const timeSelectId = useId()
 const quarters = ['00', '15', '30', '45']
-const quarterMs = 15 * 60 * 1000
 const heading = ref<HTMLElement>()
 defineExpose({ focusHeading: () => heading.value?.focus(), showAppointment })
+function groupByTime(entries: Entry[]) {
+  const groups = new Map<string, Entry[]>()
+  for (const entry of entries) {
+    const group = groups.get(entry.time)
+    if (group) group.push(entry)
+    else groups.set(entry.time, [entry])
+  }
+  return groups
+}
 const days = computed(() => {
   const columns = props.days.map(capacity => ({
-    capacity, date: capacity.date, day: dateObject(capacity.date), entries: [] as Entry[], occupied: new Set<string>(),
+    capacity, date: capacity.date, day: dateObject(capacity.date), entries: [] as Entry[],
   }))
   const byDate = new Map(columns.map(c => [c.date, c]))
   for (const record of [...props.appointments, ...props.orders]) {
     const appointment = 'arrival' in record
     const start = berlinInput(appointment ? record.arrival : record.planned_start)
     const startDay = start.slice(0, 10)
-    // Filtering the visible entries must never turn occupied hours into booking targets.
-    if (record.id !== props.editingId && record.status !== 'draft' && record.status !== 'cancelled') {
-      const arrivalMinute = Number(start.slice(14, 16))
-      if (start) byDate.get(startDay)?.occupied.add(start.slice(11, 14) + quarters[Math.floor(arrivalMinute / 15)])
-      const work = appointment ? (record.work_start ?? record.arrival) : record.planned_start
-      const workDay = berlinInput(work).slice(0, 10)
-      const allocations = appointment ? record.allocations : record.planning_days
-      const duration = allocations?.length ? allocations.find(a => a.date === workDay)?.minutes : record.minutes
-      if (work && duration && duration > 0) {
-        const begin = Date.parse(work)
-        const end = begin + duration * 60000
-        const first = berlinInput(new Date(Math.floor(begin / quarterMs) * quarterMs).toISOString())
-        const last = berlinInput(new Date((Math.ceil(end / quarterMs) - 1) * quarterMs).toISOString())
-        for (const column of columns) {
-          if (column.date < first.slice(0, 10) || column.date > last.slice(0, 10)) continue
-          const from = column.date === first.slice(0, 10) ? Number(first.slice(11, 13)) * 60 + Number(first.slice(14)) : 0
-          const through = column.date === last.slice(0, 10) ? Number(last.slice(11, 13)) * 60 + Number(last.slice(14)) : 1425
-          for (let m = from; m <= through; m += 15) column.occupied.add(String(Math.floor(m / 60)).padStart(2, '0') + ':' + quarters[(m % 60) / 15])
-        }
-      }
-    }
     if (props.visibleRecords && !props.visibleRecords.has(record)) continue
     const dates = new Set((appointment ? record.allocations : record.planning_days)?.map(a => a.date))
     if (startDay) dates.add(startDay)
@@ -84,7 +70,18 @@ const days = computed(() => {
     }
   }
   for (const day of columns) day.entries.sort((a, b) => a.time.localeCompare(b.time) || a.record.title.localeCompare(b.record.title))
-  return columns
+  return columns.map(day => {
+    const groupsByHour = new Map<string, Entry[][]>()
+    let lanes = 1
+    for (const [time, entries] of groupByTime(day.entries)) {
+      if (time) lanes = Math.max(lanes, Math.min(3, entries.length))
+      const hour = time.slice(0, 2)
+      const groups = groupsByHour.get(hour)
+      if (groups) groups.push(entries)
+      else groupsByHour.set(hour, [entries])
+    }
+    return { ...day, groupsByHour, columnWidth: lanes * 124 }
+  })
 })
 const caption = computed(() => {
   const start = days.value[0]?.day, end = days.value.at(-1)?.day
@@ -92,6 +89,7 @@ const caption = computed(() => {
   if (props.mode === 'day') return fullDate.format(start)
   return props.mode === 'month' ? monthName.format(start) : weekDate.format(start) + ' – ' + weekDate.format(end) + ' ' + end.getUTCFullYear()
 })
+const weekWidth = computed(() => 69 + days.value.reduce((sum, day) => sum + day.columnWidth, 0))
 const leading = computed(() => days.value.length ? (days.value[0].day.getUTCDay() + 6) % 7 : 0)
 const trailing = computed(() => (7 - (leading.value + days.value.length) % 7) % 7)
 const hours = computed(() => {
@@ -126,10 +124,7 @@ const timesByDay = computed(() => {
         if (hour === '02') {
           try { berlinIso(day.date + 'T02:00') } catch { continue }
         }
-        for (const minute of quarters) {
-          const time = hour + ':' + minute
-          if (!day.occupied.has(time)) times.push(time)
-        }
+        times.push(...quarters.map(minute => hour + ':' + minute))
       }
     }
     result.set(day.date, times)
@@ -186,14 +181,20 @@ function open(e: Entry, day: string) {
         </button>
         <small class="wm-month-capacity" :class="{ 'wm-calendar-warning': d.capacity.overbooked }">{{ capacityText(d.capacity) }}</small>
         <small v-if="(d.capacity.loaner_peak ?? 0) > (d.capacity.loaner_count ?? 0)" class="wm-calendar-warning">{{ t('Ersatzwagen überbucht') }}</small>
-        <button v-for="e in d.entries.slice(0, 2)" :key="e.record.id" type="button" class="wm-event" :data-status="e.record.status" :title="e.label" @click="open(e, d.date)">{{ e.label }}</button>
+        <div v-for="[time, entries] in groupByTime(d.entries.slice(0, 2))" :key="time" class="wm-month-events" :class="{ 'wm-month-parallel': time && entries.length > 1 }">
+          <button v-for="e in entries" :key="e.record.id" type="button" class="wm-event" :data-status="e.record.status" :title="e.label" @click="open(e, d.date)">{{ e.label }}</button>
+        </div>
         <button v-if="d.entries.length > 2" type="button" class="wm-more-events" @click="inspect(d.date)">{{ t('+{count} weitere', { count: d.entries.length - 2 }) }}</button>
         <button v-if="firstTime(d)" type="button" class="wm-slot wm-month-slot" :aria-label="slotLabel(d, firstTime(d))" @click="requestSlot(d)"><span aria-hidden="true">+</span></button>
       </article>
       <div v-for="i in trailing" :key="'after'+i" class="wm-outside-month" aria-hidden="true"></div>
     </div>
     <div v-else class="wm-week-scroll" tabindex="0" role="region" :aria-label="mode === 'day' ? t('Tageskalender mit Uhrzeiten') : t('Wochenkalender mit Uhrzeiten')">
-      <table :class="['wm-week-table', { 'wm-one-day-table': mode === 'day' }]">
+      <table :class="['wm-week-table', { 'wm-one-day-table': mode === 'day' }]" :style="mode === 'week' ? { minWidth: weekWidth + 'px' } : undefined">
+        <colgroup v-if="mode === 'week'">
+          <col class="wm-time-column" />
+          <col v-for="d in days" :key="d.date" :style="{ width: d.columnWidth + 'px' }" />
+        </colgroup>
         <thead>
           <tr>
             <th scope="col">{{ t('Zeit') }}</th>
@@ -210,7 +211,11 @@ function open(e: Entry, day: string) {
           <tr v-for="hour in hours" :key="hour">
             <th scope="row">{{ hour ? hour + ':00' : t('Ohne Uhrzeit') }}</th>
           <td v-for="d in days" :key="d.date" :class="{ 'wm-closed-cell': d.capacity.closed, 'wm-hour-unavailable': hour && !firstTime(d, hour) }">
-            <button v-for="e in d.entries.filter(x => x.time.slice(0, 2) === hour)" :key="e.record.id" type="button" class="wm-event" :data-status="e.record.status" :title="e.label" @click="open(e, d.date)">{{ e.label }}</button>
+            <div v-for="entries in d.groupsByHour.get(hour)" :key="entries[0].time" class="wm-hour-events" :class="{ 'wm-hour-parallel': entries[0].time && entries.length > 1 }">
+              <button v-for="e in entries" :key="e.record.id" type="button" class="wm-event" :data-status="e.record.status" :title="e.label" @click="open(e, d.date)">
+                {{ e.label }}<small v-if="vehicles?.[e.record.vehicle_id]?.plate || vehicles?.[e.record.vehicle_id]?.number">{{ vehicles[e.record.vehicle_id].plate || vehicles[e.record.vehicle_id].number }}</small>
+              </button>
+            </div>
             <button v-if="firstTime(d, hour)" type="button" class="wm-slot wm-week-slot" :aria-label="slotLabel(d, firstTime(d, hour))" :aria-pressed="picking ? d.date === selectedDay && selectedTime?.slice(0, 2) === hour : undefined" @click="requestSlot(d, hour)"><span aria-hidden="true">+</span></button>
           </td>
         </tr>
@@ -225,7 +230,7 @@ function open(e: Entry, day: string) {
         <p>{{ fullDate.format(dateObject(proposal.day)) }}</p>
         <label :for="timeSelectId">{{ t('Ankunftszeit') }}</label>
         <select :id="timeSelectId" v-model="proposal.time"><option v-for="time in options" :key="time" :value="time">{{ time }}</option></select>
-        <p v-if="!options.includes(proposal.time)" role="status">{{ t('Die vorgeschlagene Zeit ist inzwischen belegt. Bitte eine andere Zeit wählen.') }}</p>
+        <p v-if="!options.includes(proposal.time)" role="status">{{ t('Für diesen Tag ist die Kalenderwahl nicht mehr verfügbar. Bitte einen anderen Tag wählen.') }}</p>
         <div class="wm-actions"><NcButton type="button" @click="proposal = null">{{ t('Abbrechen') }}</NcButton><NcButton type="button" variant="primary" :disabled="!options.includes(proposal.time)" @click="acceptSlot">{{ picking ? t('Zeit übernehmen') : t('Termin vorbereiten') }}</NcButton></div>
       </div>
     </Modal>

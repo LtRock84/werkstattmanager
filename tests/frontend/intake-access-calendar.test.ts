@@ -18,13 +18,13 @@ const data = () => ({ items: [a], days: [day('2026-10-05'), day('2026-10-06'), d
 beforeEach(() => { vi.resetAllMocks(); api.get.mockImplementation(async (url: string) => url.includes('/appointments?') ? data() : { items: [] }); api.all.mockResolvedValue([]); api.command.mockResolvedValue(a) })
 afterEach(() => { vi.useRealTimers() })
 describe('workshop calendar overview', () => {
-  it('keeps hidden reservations and their duration occupied and excludes closed or full days', async () => {
+  it('keeps capacity limits even when existing appointments are filtered', async () => {
     const days = [day('2026-10-06'), day('2026-10-07', { closed: true }), day('2026-10-08', { free: 0 }), day('2026-10-09', { max_vehicles: 2 })]
     const w = mount(BookCalendar, { props: { mode: 'week', days, appointments: [a], orders: [], visibleRecords: new Set<Appointment>() } })
     const cells = (hour: string) => w.findAll('tbody tr').find(r => r.get('th').text() === hour)!.findAll('td')
     expect(w.findAll('.wm-event')).toHaveLength(0)
-    expect(cells('08:00')[0].find('button').exists()).toBe(false)
-    expect(cells('09:00')[0].find('button').exists()).toBe(false)
+    expect(cells('08:00')[0].find('button').exists()).toBe(true)
+    expect(cells('09:00')[0].find('button').exists()).toBe(true)
     expect(cells('10:00').slice(1).every(td => !td.find('button').exists())).toBe(true)
     await cells('10:00')[0].get('button').trigger('click')
     await w.findAll('button').find(b => b.text() === 'Termin vorbereiten')!.trigger('click')
@@ -33,7 +33,7 @@ describe('workshop calendar overview', () => {
     expect(w.findAll('.wm-month-slot')).toHaveLength(1)
     await w.get('.wm-month-slot').trigger('click')
     await w.findAll('button').find(b => b.text() === 'Termin vorbereiten')!.trigger('click')
-    expect(w.emitted('slot')?.[1]).toEqual(['2026-10-06', '10:00'])
+    expect(w.emitted('slot')?.[1]).toEqual(['2026-10-06', '08:00'])
     w.unmount()
   })
   it('prepares an appointment only after confirmation and preserves the exact selected arrival', async () => {
@@ -49,18 +49,33 @@ describe('workshop calendar overview', () => {
     expect(w.findComponent(AppointmentEditor).get('input[type="datetime-local"]').element).toHaveProperty('value', '2026-10-05T12:45')
     expect(api.command).not.toHaveBeenCalled(); w.unmount()
   })
-  it('offers the remaining quarters of a partly occupied hour in the form and keeps adjacent boundaries free', async () => {
+  it('offers the same arrival for multiple vehicles and displays their separate entries', async () => {
     const record = { ...a, arrival: '2026-10-06T06:15:00Z', minutes: 30, allocations: [] }
-    const w = mount(BookCalendar, { props: { mode: 'day', picking: true, days: [day('2026-10-06')], appointments: [record], orders: [] } })
+    const second = { ...record, id: 'a2', vehicle_id: 'v2', title: 'Reifenwechsel' }
+    const w = mount(BookCalendar, { props: { mode: 'day', picking: true, days: [day('2026-10-06')], appointments: [record, second], orders: [] } })
     const row = w.findAll('tr').find(r => r.find('th').text() === '08:00')!
+    expect(row.findAll('.wm-event')).toHaveLength(2)
+    expect(row.findAll('.wm-event').map(e => e.text())).toEqual(['08:15 · Inspektion', '08:15 · Reifenwechsel'])
     await row.get('.wm-slot').trigger('click')
-    expect(w.findAll('option').map(o => o.text()).filter(t => t.startsWith('08:'))).toEqual(['08:00', '08:45'])
-    await w.get('select').setValue('08:45')
+    expect(w.findAll('option').map(o => o.text()).filter(t => t.startsWith('08:'))).toEqual(['08:00', '08:15', '08:30', '08:45'])
+    await w.get('select').setValue('08:15')
     await w.findAll('button').find(b => b.text() === 'Zeit übernehmen')!.trigger('click')
-    expect(w.emitted('slot')).toEqual([['2026-10-06', '08:45']])
+    expect(w.emitted('slot')).toEqual([['2026-10-06', '08:15']])
     await w.setProps({ appointments: [{ ...record, arrival: '2026-10-06T06:00:00Z', minutes: 15 }] })
     await row.get('.wm-slot').trigger('click')
-    expect((w.get('select').element as HTMLSelectElement).value).toBe('08:15')
+    expect((w.get('select').element as HTMLSelectElement).value).toBe('08:00')
+    w.unmount()
+  })
+  it('groups exact parallel arrivals and widens only the affected weekday', async () => {
+    const appointments = ['06:00', '06:00', '06:15', '06:15', '06:15', '06:15'].map((time, i) => ({
+      ...a, id: String(i), arrival: '2026-10-06T' + time + ':00Z', allocations: [],
+    }))
+    const w = mount(BookCalendar, { props: { mode: 'week', days: [day('2026-10-05'), day('2026-10-06')], appointments, orders: [] } })
+    const parallel = w.findAll('.wm-hour-parallel')
+    expect(parallel.map(group => group.findAll('.wm-event').length)).toEqual([2, 4])
+    expect(w.findAll('col').slice(1).map(col => col.element.style.width)).toEqual(['124px', '372px'])
+    await w.setProps({ mode: 'month' })
+    expect(w.get('.wm-month-parallel').findAll('.wm-event')).toHaveLength(2)
     w.unmount()
   })
   it('aligns a Sunday month start and opens overflow entries in the daily view', async () => {
